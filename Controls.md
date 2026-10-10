@@ -81,7 +81,7 @@ select controls store their allowed values as an array of strings in `controls`.
 
 ### Climate state and commands
 
-The thermostat control Its range and
+Its range and
 optional mode/fan lists are top-level definition properties. A typical value is
 `{"temperature":21,"current_temperature":20,"mode":"heat","fan_mode":"auto"}`.
 Omit `mode` or `fan_mode` if its corresponding list is absent. Temperature
@@ -137,7 +137,7 @@ composite-state limit. The application is responsible for operating hardware.
 
 ![Portal light control](https://raw.githubusercontent.com/wiki/rkubera/ArdPortal/assets/control-light.jpg)
 
-displays a power toggle, brightness slider (0–255, step 1) and a rounded
+The control displays a power toggle, brightness slider (0–255, step 1) and a rounded
 color swatch opening the browser color picker. Its preset uses RGB and JSON MQTT
 commands. The default is:
 
@@ -165,7 +165,7 @@ controls and application behavior.
 
 ![Portal fan control](https://raw.githubusercontent.com/wiki/rkubera/ArdPortal/assets/control-fan.jpg)
 
-displays power, speed (0–100%), oscillation and direction. Its default is:
+The control displays power, speed (0–100%), oscillation and direction. Its default is:
 
 ```json
 {"state":"OFF","percentage":0,"oscillation":"oscillate_off","direction":"forward"}
@@ -180,7 +180,7 @@ Changing speed does not automatically turn on the fan.
 
 ![Portal cover control](https://raw.githubusercontent.com/wiki/rkubera/ArdPortal/assets/control-cover.jpg)
 
-provides Open, Close and Stop buttons plus position and tilt sliders,
+The control provides Open, Close and Stop buttons plus position and tilt sliders,
 both 0–100 in steps of 1. Its default is
 `{"state":"closed","position":0,"tilt":0}`. Action payloads are `OPEN`, `CLOSE`
 and `STOP` on the base command topic; numeric position and tilt use `_position`
@@ -191,7 +191,7 @@ the matching button. Action acceptance alone does not change reported position.
 
 ![Portal valve control](https://raw.githubusercontent.com/wiki/rkubera/ArdPortal/assets/control-valve.jpg)
 
-provides Open/Close buttons and a position slider (0–100, step 1).
+The control provides Open/Close buttons and a position slider (0–100, step 1).
 Its default is `{"state":"closed","position":0}`. The built-in Open and Close
 buttons send action payloads `100` and `0`; intermediate numeric positions use
 the same base command topic. Endpoint action payloads invoke `onAppConfigCommand`.
@@ -202,10 +202,9 @@ Report the resulting state/position separately, for example
 
 ![Portal humidifier control](https://raw.githubusercontent.com/wiki/rkubera/ArdPortal/assets/control-humidifier.jpg)
 
-uses a circular humidity dial (0–100%, step 1), power toggle and
-mode selector. The built-in default is:
-Its modes use rounded buttons like Climate, with the current mode also shown
-inside the dial. Its active arc uses solid dark blue while on and gray while off.
+The control uses a circular humidity dial (0–100%, step 1), power toggle and
+mode selector. Its modes use rounded buttons like Climate, with the current mode also shown
+inside the dial. Its active arc uses solid dark blue while on and gray while off. Its default is:
 
 ```json
 {"state":"OFF","humidity":50,"current_humidity":null,"mode":"normal"}
@@ -221,7 +220,7 @@ top-level climate `modes`/`fan_modes` do not configure this descriptor.
 
 ![Portal water_heater control](https://raw.githubusercontent.com/wiki/rkubera/ArdPortal/assets/control-water_heater.jpg)
 
-uses a temperature dial (30–80 °C, step 1) and mode selector.
+The control uses a temperature dial (30–80 °C, step 1) and mode selector.
 Its mode selector uses rounded buttons like Climate, and the current mode appears
 inside the dial. Its dial uses solid dark orange in active modes and gray in `off` mode.
 
@@ -245,7 +244,7 @@ widgets display reported values and settings, not a thermostat algorithm.
 
 ![Portal siren control](https://raw.githubusercontent.com/wiki/rkubera/ArdPortal/assets/control-siren.jpg)
 
-provides power, tone, duration and volume controls. Its default is:
+The control provides power, tone, duration and volume controls. Its default is:
 
 ```json
 {"state":"OFF","tone":"alarm","duration":10,"volume_level":0.5}
@@ -261,7 +260,7 @@ stop a physical siren after `duration`; implement that behavior in the applicati
 
 ![Portal lock control](https://raw.githubusercontent.com/wiki/rkubera/ArdPortal/assets/control-lock.jpg)
 
-provides Lock, Unlock and Open buttons. Default reported state is
+The control provides Lock, Unlock and Open buttons. Default reported state is
 `"LOCKED"`; action payloads are `LOCK`, `UNLOCK` and `OPEN` on the base topic.
 Report `LOCKED`, `LOCKING`, `UNLOCKED`, `UNLOCKING` or `OPEN` as appropriate.
 Button matching ignores letter case. The raw state string is hidden in the portal;
@@ -271,7 +270,7 @@ button highlighting follows reported state, not merely the click.
 
 ![Portal alarm_control_panel control](https://raw.githubusercontent.com/wiki/rkubera/ArdPortal/assets/control-alarm_control_panel.jpg)
 
-provides Arm home, Arm away, Arm night, Disarm and Trigger
+The control provides Arm home, Arm away, Arm night, Disarm and Trigger
 buttons. Its default state is `"disarmed"`; commands are `ARM_HOME`, `ARM_AWAY`,
 `ARM_NIGHT`, `DISARM` and `TRIGGER` on the base topic. Matching reported states
 are `armed_home`, `armed_away`, `armed_night`, `disarmed` and `triggered`.
@@ -284,7 +283,7 @@ reported state.
 
 ![Portal vacuum control](https://raw.githubusercontent.com/wiki/rkubera/ArdPortal/assets/control-vacuum.jpg)
 
-provides Clean, Stop, Pause, Return to base, Locate and Clean spot
+The control provides Clean, Stop, Pause, Return to base, Locate and Clean spot
 buttons, a fan-speed selector, and a JSON custom-command input. Its default is
 `{"state":"docked","fan_speed":"normal"}`. Base-topic action payloads are
 `start`, `stop`, `pause`, `return_to_base`, `locate` and `clean_spot`.
@@ -301,7 +300,7 @@ callback reports both operating state and the selected action. Raw state text is
 
 ![Portal lawn_mower control](https://raw.githubusercontent.com/wiki/rkubera/ArdPortal/assets/control-lawn_mower.jpg)
 
-provides Start mowing, Pause and Return to base buttons. Default
+The control provides Start mowing, Pause and Return to base buttons. Default
 state is `"docked"`; command suffix/payload pairs are `_start`/`START`,
 `_pause`/`PAUSE` and `_dock`/`DOCK`. Report `mowing`, `paused`, `returning` or
 `docked` to update button selection. Raw state text is hidden. Scheduling,
@@ -311,7 +310,7 @@ navigation and safety interlocks belong to the application.
 
 ![Portal update control](https://raw.githubusercontent.com/wiki/rkubera/ArdPortal/assets/control-update.jpg)
 
-carries installed/latest firmware versions and an installation action. The portal preset displays the Install button; version metadata is used by the HA update entity.
+The control carries installed/latest firmware versions and an installation action. The portal preset displays the Install button; version metadata is used by the HA update entity.
 Its default is
 `{"installed_version":"0.0.0","latest_version":"0.0.0","in_progress":false}`.
 The Install button sends `INSTALL` on the base command topic and invokes
@@ -382,7 +381,7 @@ connected, and are not replayed on reconnect or during periodic refresh.
 
 ![Portal event control](https://raw.githubusercontent.com/wiki/rkubera/ArdPortal/assets/control-event.jpg)
 
-**Default / example:** Default `{"event_type":"press"}`; preset types `press`, `double_press`, `long_press`
+**Default / example:** `{"event_type":"press"}`; preset types `press`, `double_press`, `long_press`
 
 Publish an object whose `event_type` belongs to `ha.event_types`. Additional event data may be included. See the C++ publication example below.
 
@@ -390,7 +389,7 @@ Publish an object whose `event_type` belongs to `ha.event_types`. Additional eve
 
 ![Portal device_trigger control](https://raw.githubusercontent.com/wiki/rkubera/ArdPortal/assets/control-device_trigger.jpg)
 
-**Default / example:** Default `"PRESS"`
+**Default / example:** `"PRESS"`
 
 Creates HA MQTT `device_automation` discovery with `automation_type: "trigger"`, preset type `button_short_press`, subtype `button_1` and payload `PRESS`. Override these in `ha` to describe your trigger; emit the configured payload string.
 
@@ -398,7 +397,7 @@ Creates HA MQTT `device_automation` discovery with `automation_type: "trigger"`,
 
 ![Portal tag control](https://raw.githubusercontent.com/wiki/rkubera/ArdPortal/assets/control-tag.jpg)
 
-**Default / example:** Default `""`; example `"tag-123"`
+**Default / example:** `""`; example `"tag-123"`
 
 Creates MQTT tag discovery. Publish the scanned identifier as a string with `portal.emitAppConfigEvent("reader", "tag-123")`; the library does not read a physical tag.
 
