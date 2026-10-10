@@ -112,7 +112,7 @@ can independently override how a control is displayed.
 | Field ID | 1–48 ASCII bytes | Letters, digits, underscore and hyphen |
 | Label | 80 bytes | Schema validation; UTF-8 bytes, not characters |
 | Basic select options | 16 | Unique stable values |
-| Editable / read-only basic text | 128 / 512 bytes | Value validation |
+| Editable / read-only text | 128 / 512 bytes | Value validation |
 | Extended composite state | 1024 encoded bytes | Extended value validation |
 | Dependency condition | 6 nested groups, 64 nodes | Per field/page condition |
 | General JSON defaults | 32768 I/O bytes, 8192 string bytes, 256 nodes, depth 16 | Per-operation `ArdJSON::Limits` |

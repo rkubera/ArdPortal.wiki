@@ -2,10 +2,24 @@
 
 [Documentation home](https://github.com/rkubera/ArdPortal/wiki/Home) · [All topics](https://github.com/rkubera/ArdPortal/wiki/Home#start-here) · [Source](https://github.com/rkubera/ArdPortal)
 
+## What is ArdJSON?
+
+**ArdJSON is the JSON parser, value container and serializer included in ArdPortal.** JSON is a text format for structured data: objects contain named properties, arrays contain ordered values, and leaves contain strings, numbers, booleans or null. For example, `{"enabled":true,"temperature":22}` is a JSON object with two properties.
+
+ArdJSON converts between that text and C++ values:
+
+- **Parsing:** `JSON.parse(text)` checks JSON syntax and creates a `JSONVar` tree in RAM.
+- **Working with data:** `JSONVar` represents an object, array or scalar. Use property/index access and checked conversions to inspect or change values.
+- **Serialization:** `JSON.stringify(value)` converts the tree back to JSON text. `measure()` and `stringifySlice()` also support bounded output without allocating one complete output string.
+
+ArdPortal uses ArdJSON to interpret dynamic page definitions, validate configuration and command values, and produce HTTP, MQTT and saved configuration JSON. Applications can also use it independently through `#include <ArdJSON.h>`; no portal, network connection or mounted filesystem is required. See the [JsonBasics example](https://github.com/rkubera/ArdPortal/blob/main/examples/JsonBasics/JsonBasics.ino).
+
+ArdJSON does **not** persist values. Its trees occupy RAM and disappear on restart. Use [ArdFS](https://github.com/rkubera/ArdPortal/wiki/FS-API) to save serialized JSON, or the [Portal AppConfig API](https://github.com/rkubera/ArdPortal/wiki/Portal-API) for integrated configuration storage. Parsing a large document can still exhaust RAM: input length, node count, string length and nesting limits constrain different parts of that cost. Check returned values and error messages before using the result.
+
 ## Standalone JSON API
 
 `ArdJSON.h` is independent of the portal/filesystem and uses only Arduino/STL.
-It provides Arduino_JSON-style `JSON.parse`, `JSON.stringify`, `JSON.typeof_`
+It provides `JSON.parse`, `JSON.stringify`, `JSON.typeof_`
 and `JSONVar` values:
 
 ```cpp

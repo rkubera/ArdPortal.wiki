@@ -2,6 +2,62 @@
 
 [Documentation home](https://github.com/rkubera/ArdPortal/wiki/Home) · [All topics](https://github.com/rkubera/ArdPortal/wiki/Home#start-here) · [Source](https://github.com/rkubera/ArdPortal)
 
+## Multilingual names in page JSON
+
+Use `name` for the default label and `names` for language-specific labels. Keys such as `en`, `pl` and `de` match the compiled language catalog codes. Page names, field names and dropdown option names can all have separate translations:
+
+```json
+{
+  "id":"settings",
+  "name":"Settings",
+  "names":{"en":"Settings","pl":"Ustawienia","de":"Einstellungen"},
+  "fields":[
+    {
+      "id":"enabled","type":"switch","name":"Enabled",
+      "names":{"en":"Enabled","pl":"Włączone","de":"Aktiviert"},
+      "default":true
+    },
+    {
+      "id":"profile","type":"select","name":"Profile",
+      "names":{"en":"Profile","pl":"Profil","de":"Profil"},
+      "options":[
+        {"value":"eco","name":"Economy","names":{"en":"Economy","pl":"Oszczędny","de":"Sparmodus"}},
+        {"value":"comfort","name":"Comfort","names":{"en":"Comfort","pl":"Komfort","de":"Komfort"}}
+      ],
+      "default":"eco"
+    }
+  ]
+}
+```
+
+With English selected, this page displays **Settings / Enabled / Profile / Economy**. With Polish selected it displays **Ustawienia / Włączone / Profil / Oszczędny**. With German selected it displays **Einstellungen / Aktiviert / Profil / Sparmodus**. Compile the corresponding language catalogs as described below; adding `pl` or `de` to a page definition alone does not add a language to the selector. A missing localized label falls back to `name`.
+
+Keep `id`, option `value`, MQTT topics and JSON property keys unchanged between languages. They are application/protocol identifiers. Only the displayed text changes. For example, selecting **Oszczędny** still produces the value `eco`.
+
+Individual controls within a composite field can also use translated names:
+
+```json
+{
+  "id":"fan","type":"fan","name":"Fan",
+  "names":{"en":"Fan","pl":"Wentylator","de":"Ventilator"},
+  "default":{"state":"OFF","percentage":0},
+  "controls":[
+    {"key":"state","type":"switch","command":"","on":"ON","off":"OFF","name":"Power","names":{"en":"Power","pl":"Zasilanie","de":"Ein/Aus"}},
+    {"key":"percentage","type":"slider","command":"percentage","min":0,"max":100,"step":1,"name":"Speed","names":{"en":"Speed","pl":"Prędkość","de":"Geschwindigkeit"}}
+  ]
+}
+```
+
+For grouped scene buttons, use `group.names` to translate the shared group title and the field's `names` for each button:
+
+```json
+{
+  "id":"morning","type":"scene","name":"Morning",
+  "names":{"en":"Morning","pl":"Poranek","de":"Morgen"},
+  "group":{"id":"scenes","name":"Scenes","names":{"en":"Scenes","pl":"Sceny","de":"Szenen"}}
+}
+```
+
 ## Languages and adding translations
 
 Translations are compiled according to the control flags and `ARDPORTAL_ENABLE_OTA`,

@@ -2,6 +2,21 @@
 
 [Documentation home](https://github.com/rkubera/ArdPortal/wiki/Home) · [All topics](https://github.com/rkubera/ArdPortal/wiki/Home#start-here) · [Source](https://github.com/rkubera/ArdPortal)
 
+## What is ArdFS?
+
+**ArdFS is the flash storage layer included in ArdPortal.** It saves data in the ESP's nonvolatile flash memory, so settings survive a restart or loss of power. Flash is different from RAM: RAM holds the running program's temporary values, while flash retains saved files when the device is switched off.
+
+ArdFS has two layers:
+
+- **`ArdFSVolume` and `ArdFSFile`** implement a small filesystem in a reserved flash region. They mount/format the volume and read, write or remove named files. Records have checksums and commit markers; two flash banks allow compaction while retaining the previous committed bank.
+- **`ArdFS`** provides cooperative, journaled storage of a JSON document. Your application queues `read()`, `write()` or `writeJson()`, calls `loop()` frequently and receives the result through a callback. Work is advanced in bounded chunks, rather than building an additional complete serialized document for every save. The underlying flash operations themselves remain synchronous.
+
+ArdFS implements its own on-flash format. It is not a wrapper around LittleFS or SPIFFS. On ESP32 it selects a suitable flash partition; on ESP8266 it uses the filesystem region selected by the board layout. Do not mount that same region with another filesystem. Formatting removes its stored files. See [Memory and limits](https://github.com/rkubera/ArdPortal/wiki/Memory-and-Limits) for partition sizes and document budgets.
+
+Inside ArdPortal, ArdFS stores the shared document containing **PortalConfig** (Wi-Fi, MQTT and device settings) and **AppConfig** (application values). The portal initializes and services this storage itself. For a standalone application, include `ArdFS.h`, create an `ArdFS` object, call `begin()` once and `loop()` repeatedly. The [AsyncStorage example](https://github.com/rkubera/ArdPortal/blob/main/examples/AsyncStorage/AsyncStorage.ino) demonstrates this without a portal or MQTT connection.
+
+**ArdFS stores bytes; [ArdJSON](https://github.com/rkubera/ArdPortal/wiki/JSON-API) interprets the JSON data.** Changing a JSON value in RAM does not by itself write flash. A storage request must be submitted and completed. Conversely, reading a saved JSON string does not directly configure application hardware: the application parses and applies its values.
+
 ## On this page
 
 - [Journal, power loss and flash wear](#journal-power-loss-and-flash-wear)
@@ -243,7 +258,7 @@ format or API.
 
 Persistent single-field changes from forms, MQTT/HA and `setAppConfigValue()` stage only changed members. The saved application tree is updated after verified storage completion; the normal optimistic form behavior and callbacks are retained. Complete configuration replacement continues to use the existing replacement semantics.
 
-ArdFS `writeJson(path, length, source, callback)` accepts a **validated, immutable JSON serialization producer**. The producer must return exactly `min(maximum, length-offset)` bytes or an empty String on failure and remain available until completion. Portal supplies its strict JSON writer. Journal CRC, encoding and readback verification advance in chunks up to 256 bytes; the journal format and alternating slots are unchanged. Existing `read()` and `write()` remain compatible. Legacy or noncanonical envelopes use the full reader, and initial configuration loading still requires full-document memory. This optimization reduces write peaks, not the permanent settings tree or all startup allocations; source serialization and core flash operations remain synchronous.
+ArdFS `writeJson(path, length, source, callback)` accepts a **validated, immutable JSON serialization producer**. The producer must return exactly `min(maximum, length-offset)` bytes or an empty String on failure and remain available until completion. Portal supplies its strict JSON writer. Journal CRC, encoding and readback verification advance in chunks up to 256 bytes; the journal format and alternating slots are unchanged. `read()` and `write()` accept complete document strings. Noncanonical envelopes use the full reader, and initial configuration loading still requires full-document memory. This optimization reduces write peaks, not the permanent settings tree or all startup allocations; source serialization and core flash operations remain synchronous.
 
 Run `bash tests/run-config-memory.sh` for host memory/recovery regression tests.
 

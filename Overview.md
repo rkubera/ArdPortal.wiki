@@ -29,6 +29,14 @@ ESPAsyncWebServer or external MQTT library is required.
 - **Cooperative operation:** service network and storage work from `loop()`; remaining synchronous core calls are documented.
 - **Self-contained library:** includes standalone ArdFS and ArdJSON modules and uses only the ESP Arduino core.
 
+## Storage and JSON: ArdFS and ArdJSON
+
+**[ArdFS](https://github.com/rkubera/ArdPortal/wiki/FS-API)** is the library's own flash filesystem and journaled JSON storage API. It keeps configuration across restarts, verifies saved records and advances queued reads/writes from `loop()`. It works without HTTP or MQTT.
+
+**[ArdJSON](https://github.com/rkubera/ArdPortal/wiki/JSON-API)** parses JSON text into typed C++ values in RAM and serializes those values back to text. It interprets configuration, page definitions and messages; it does not save data by itself. Both modules can be used independently from ArdPortal.
+
+A typical flow is: **application values → ArdJSON serialization → ArdFS write → flash**. Loading reverses the flow: **flash → ArdFS read → ArdJSON parsing → application values**. The integrated Portal API coordinates this for PortalConfig and AppConfig.
+
 ## Components
 
 ArdPortal owns separate components, each with its own implementation

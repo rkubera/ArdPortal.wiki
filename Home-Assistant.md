@@ -21,7 +21,7 @@ for supported presets. Dynamic pages are not HA dashboard blocks: their entities
 share one device, and a custom dashboard layout remains a HA concern.
 
 All controls accept optional `icon: "mdi:..."`. Basic switches default to
-`mdi:toggle-switch`; other omitted icons use HA defaults. For basic select fields, HA displays option labels chosen from `name`/`names`;
+`mdi:toggle-switch`; other omitted icons use HA defaults. For select fields, HA displays option labels chosen from `name`/`names`;
 discovery templates translate those labels to/from stable `value` strings on
 MQTT topics. The portal uses the selected language. Descriptor-based selects
 use their declared string options directly.
@@ -81,7 +81,7 @@ overrides. The complete reference below describes every supported type.
 
 Use `addAppConfigEntity()` for telemetry or controls that belong in Home Assistant
 but do not need a dynamic page. Pass a single field object, not a page containing
-`fields`. Both basic and descriptor-based controls use the same validation,
+`fields`. All supported controls use the same validation,
 MQTT topic namespace, callbacks, state setters and persistence rules as panel
 fields. Entity IDs must be unique across the entire application. HA-only entities
 have their own source registry, consume no slots from the 16 panel pages, and do

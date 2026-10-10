@@ -42,6 +42,8 @@ release are marked explicitly.
 
 ## First connection
 
+First upload the **BasicPortal** example: in Arduino IDE open **File → Examples → ArdPortal → BasicPortal**, select your ESP board and flash/partition layout, then upload it over USB/serial. The sketch is [`examples/BasicPortal/BasicPortal.ino`](https://github.com/rkubera/ArdPortal/blob/main/examples/BasicPortal/BasicPortal.ino). The library alone does not start a portal until a sketch using it has been uploaded.
+
 Connect to `ArdUI-<chip ID>` with the default AP password **`1234567890`** and open
 `http://192.168.4.1/`. Call `portal.loop()` frequently to advance startup, storage
 and network work. The library requires the ESP Arduino core; only examples with

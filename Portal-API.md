@@ -14,27 +14,7 @@
 Names explicitly identify the domain: `PortalConfig` covers Wi-Fi, MQTT and device
 settings; `AppConfig` covers custom JSON values, dynamic pages, commands, state and
 events. `PortalAndAppConfig` denotes shared loading/storage operations: both domains
-are persisted in one document. There are no compatibility aliases for old names.
-
-| Previous name | Current name |
-| --- | --- |
-| `ArdPortal::Config` | `ArdPortal::PortalConfig` |
-| `onConfigChanged` | `onPortalConfigChanged(config, source)` |
-| `addPortalPage` | `startAppConfigPageRegistration` |
-| `onAppCommand` | `onAppConfigCommand` |
-| `setAppStateValue` | `setAppConfigStateValue` |
-| `queueAppStatePublish` | `queueAppConfigStatePublish` |
-| `emitAppEvent` | `emitAppConfigEvent` |
-| `onConfigSaved` | `onPortalAndAppConfigSaved` |
-| `configurationReady` | `portalAndAppConfigReady` |
-| `flushConfig` | `flushPortalAndAppConfig` |
-| `storageBusy` | `portalAndAppConfigBusy` |
-| `storageOK` / `storageError` | `portalAndAppConfigStorageOK` / `portalAndAppConfigError` |
-| `validConfig` | `validPortalConfig` |
-| `setDeviceManufacturer` / `setDeviceDescription` | `setPortalConfigDeviceManufacturer` / `setPortalConfigDeviceDescription` |
-| `Options::configSaveDelayMs` / `configMinWriteIntervalMs` | `Options::appConfigSaveDelayMs` / `appConfigMinWriteIntervalMs` |
-
-`onPortalAndAppConfigReady` retains its explicit shared name.
+are persisted in one document.
 
 
 The portal owns storage initialization, configuration loading and saving.
@@ -347,7 +327,7 @@ restart Discovery.
 
 Use `addAppConfigEntity()` for telemetry or controls that belong in Home Assistant
 but do not need a dynamic page. Pass a single field object, not a page containing
-`fields`. Both basic and descriptor-based controls use the same validation,
+`fields`. All supported controls use the same validation,
 MQTT topic namespace, callbacks, state setters and persistence rules as panel
 fields. Entity IDs must be unique across the entire application. HA-only entities
 have their own source registry, consume no slots from the 16 panel pages, and do
@@ -422,7 +402,7 @@ source arrays must remain immutable and alive for the portal lifetime.
 | Goal | API to use | Flash write | MQTT behavior |
 | --- | --- | --- | --- |
 | Save arbitrary application settings without a form | `setAppConfigValue()` | Yes | No automatic topic for unregistered keys; publish your own payload if needed. |
-| Save a registered editable basic field | `setAppConfigValue()` | Yes | Changed effective state is marked for retained publication. |
+| Save a registered editable scalar field | `setAppConfigValue()` | Yes | Changed effective state is marked for retained publication. |
 | Update a registered field with `persist:false` | `setAppConfigValue()` or `setAppConfigStateValue()` | No | Changed state is queued by default. |
 | Report a registered sensor/composite status | `setAppConfigStateValue()` | No, regardless of field persistence | Changed state queued if the third argument is true. |
 | Update the portal without an immediate MQTT send | `setAppConfigStateValue(key, value, false)` | No | Reconnect/get and configured periodic snapshots still apply. |
@@ -430,7 +410,7 @@ source arrays must remain immutable and alive for the portal lifetime.
 | Send a custom JSON/text message | `publish()` | No | Caller chooses retain; caller retries rejection. |
 | Send a transient event | `emitAppConfigEvent()` | No | Nonretained, never periodically replayed. |
 
-For registered basic fields, `setAppConfigValue()` honors `persist:false`.
+For registered scalar fields, `setAppConfigValue()` honors `persist:false`.
 Use `setAppConfigStateValue()` for explicitly RAM-only readings regardless of
 persistence policy. A RAM override has priority when reading/rendering/publishing a
 field. Do not mix a live override with persistent setters for the same key unless

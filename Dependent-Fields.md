@@ -187,7 +187,7 @@ dependent fields (including inherited page rules). Value changes invalidate only
 direct and transitive dependents. Telemetry that is not used in a condition still
 updates the portal but does not restart an HA dependency traversal. Explicitly
 queuing MQTT publication without changing a value also leaves traversal alone.
-Discovery uses basic definitions directly and only copies extended definitions
+Discovery uses scalar definitions directly and only copies extended definitions
 that require normalization. Allocation/serialization failures keep pending work
 and retry after one second; they do not remove entities as if a rule were false.
 

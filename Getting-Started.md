@@ -13,7 +13,8 @@ available there, or download a release ZIP and use **Sketch → Include Library 
 Add .ZIP Library**. A manual installation places `ArdPortal` in the sketchbook's
 `libraries` directory. Avoid duplicate installed copies; Arduino's compilation
 output identifies the actual library path.
-Open an example from **File → Examples → ArdPortal**, then select the board,
+For your first connection, open **File → Examples → ArdPortal → BasicPortal**
+(`examples/BasicPortal/BasicPortal.ino`), then select the board,
 physical flash size and partition layout with space for ArdFS and OTA.
 
 ```cpp
