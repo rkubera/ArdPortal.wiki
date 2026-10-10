@@ -12,7 +12,7 @@ not every capability that Home Assistant may support. Register a field with its
 `id`, `type` and `name`; add only the options you need. Field IDs are stable
 application keys, not C++ variable declarations.
 
-Every control below includes a **complete field definition**, not merely its state payload. Copy the object into a page's `fields` array. The examples explicitly show defaults and, where applicable, the built-in `controls` and `ha` configuration. You may omit preset properties when you want the library defaults. `$state`, `$command` and `$command:<suffix>` are topic placeholders expanded by the library. Internal normalization properties are not needed in your JSON.
+Every control below includes **minimal JSON** and **full JSON**, both ready to copy into a page's `fields` array. Minimal JSON contains only the properties needed to register the field. Full JSON makes the example configuration explicit, including defaults and the built-in `controls` and `ha` settings where applicable; it is not a requirement to supply every optional property. The property table beside each example identifies what can be omitted. `$state`, `$command` and `$command:<suffix>` are topic placeholders expanded by the library. Internal normalization properties are not needed in your JSON.
 
 A page containing one or more of these objects has this structure:
 
@@ -32,11 +32,41 @@ Each field ID must be unique across registered pages. See [Dynamic pages](https:
 
 [slider](#slider) · [text](#text) · [select](#select) · [edit](#edit) · [switch](#switch) · [climate](#climate) · [binary_sensor](#binary_sensor) · [date](#date) · [time](#time) · [datetime](#datetime) · [button](#button) · [scene](#scene) · [notify](#notify) · [infrared](#infrared) · [event](#event) · [device_trigger](#device_trigger) · [tag](#tag) · [device_tracker](#device_tracker) · [light](#light) · [fan](#fan) · [cover](#cover) · [valve](#valve) · [lock](#lock) · [alarm_control_panel](#alarm_control_panel) · [humidifier](#humidifier) · [siren](#siren) · [vacuum](#vacuum) · [lawn_mower](#lawn_mower) · [water_heater](#water_heater) · [update](#update)
 
+## Required and optional properties
+
+`id` and `type` are required for every field. A display title is also required: the examples use `name`; you may replace it with a nonempty `names` translation object. `names` is optional when `name` is present. The `slider` and `climate` fields also require `min` and `max`; `select` requires `options`. Other types obtain their default state and control/discovery definitions from the library presets.
+
+Optional properties available across the catalogue:
+
+| Property | Required? | Meaning when supplied / omitted |
+| --- | --- | --- |
+| `names` | Optional with `name` | Translated titles; see [Languages](https://github.com/rkubera/ArdPortal/wiki/Languages#multilingual-names-in-page-json). Without it, the default title is used. |
+| `default` | Optional | Initial value. Omission uses the type's default; it does not remove the field. |
+| `persist` | Optional | Storage policy. Omission uses the type policy; `false` keeps edits in RAM. See [Persistence and callbacks](#persistence-and-callbacks). |
+| `visibleWhen` | Optional | Visibility rule; without it, there is no field-specific condition. Page conditions still apply. See [Dependent fields](https://github.com/rkubera/ArdPortal/wiki/Dependent-Fields). |
+| `icon` | Optional | HA icon override. The preset/HA default is used when omitted. |
+| `ha` | Optional | Overrides only supplied discovery properties. Omission uses automatic HA configuration, including topics and templates. |
+| `unit_of_measurement`, `device_class`, `state_class`, `entity_category` | Optional, where supported by the HA component | Measurement/classification metadata. Choose values appropriate for that component. |
+
+For fields with preset `controls`, the entire array is optional. If supplied, it **replaces** the preset array. Its entries must contain the properties required by their control type, such as a slider's range or an action's payload; see [Custom controls](#custom-controls). Optional `ha` overrides must remain consistent with those controls. For `select`, the `options` array is required, and each option requires `value` plus a title (`name` or `names`). For grouped scenes, `group` is optional; when supplied it needs `id` and a title. These are requirements inside an optional customization, not additional requirements for minimal field JSON.
+
 ## slider
 
 ![Portal slider control](https://raw.githubusercontent.com/wiki/rkubera/ArdPortal/assets/control-slider.jpg)
 
-**Complete field JSON:**
+**Minimal field JSON:**
+
+```json
+{
+  "id": "level",
+  "type": "slider",
+  "name": "Level",
+  "min": 0,
+  "max": 100
+}
+```
+
+**Full field JSON:**
 
 ```json
 {
@@ -50,6 +80,21 @@ Each field ID must be unique across registered pages. See [Dynamic pages](https:
 }
 ```
 
+**Properties in the full example:**
+
+| Property | Required? | Meaning / default |
+| --- | --- | --- |
+| `id` | Required | Stable application key; unique across registered pages. |
+| `type` | Required | Enabled field type. |
+| `name` | Required title¹ | Display title; may be replaced by a nonempty `names` object. |
+| `min` | Required | Lower bound; required for this field type. |
+| `max` | Required | Upper bound; must be greater than `min`. |
+| `step` | **Optional** | Defaults to 1 for slider or 0.5 for climate. |
+| `default` | **Optional** | Omit to use the built-in initial value. |
+
+¹ `name` can be replaced by `names`. Other shared optional properties are listed [above](#required-and-optional-properties).
+
+
 **Appearance:** Slider with a live numeric readout
 
 **Value:** Number
@@ -60,7 +105,17 @@ Required `min`/`max`; `step` defaults to 1. The value must lie on the step grid 
 
 ![Portal text control](https://raw.githubusercontent.com/wiki/rkubera/ArdPortal/assets/control-text.jpg)
 
-**Complete field JSON:**
+**Minimal field JSON:**
+
+```json
+{
+  "id": "room_temperature",
+  "type": "text",
+  "name": "Room temperature"
+}
+```
+
+**Full field JSON:**
 
 ```json
 {
@@ -74,6 +129,21 @@ Required `min`/`max`; `step` defaults to 1. The value must lie on the step grid 
 }
 ```
 
+**Properties in the full example:**
+
+| Property | Required? | Meaning / default |
+| --- | --- | --- |
+| `id` | Required | Stable application key; unique across registered pages. |
+| `type` | Required | Enabled field type. |
+| `name` | Required title¹ | Display title; may be replaced by a nonempty `names` object. |
+| `default` | **Optional** | Omit to use the built-in initial value. |
+| `unit_of_measurement` | **Optional** | Optional unit for the measurement. |
+| `device_class` | **Optional** | Optional HA measurement classification. |
+| `state_class` | **Optional** | Optional HA statistical classification. |
+
+¹ `name` can be replaced by `names`. Other shared optional properties are listed [above](#required-and-optional-properties).
+
+
 **Appearance:** Read-only value
 
 **Value:** Number or string (up to 512 bytes)
@@ -84,7 +154,27 @@ Update with a code setter; portal/MQTT commands cannot edit it. String values su
 
 ![Portal select control](https://raw.githubusercontent.com/wiki/rkubera/ArdPortal/assets/control-select.jpg)
 
-**Complete field JSON:**
+**Minimal field JSON:**
+
+```json
+{
+  "id": "profile",
+  "type": "select",
+  "name": "Profile",
+  "options": [
+    {
+      "value": "eco",
+      "name": "Economy"
+    },
+    {
+      "value": "comfort",
+      "name": "Comfort"
+    }
+  ]
+}
+```
+
+**Full field JSON:**
 
 ```json
 {
@@ -105,6 +195,19 @@ Update with a code setter; portal/MQTT commands cannot edit it. String values su
 }
 ```
 
+**Properties in the full example:**
+
+| Property | Required? | Meaning / default |
+| --- | --- | --- |
+| `id` | Required | Stable application key; unique across registered pages. |
+| `type` | Required | Enabled field type. |
+| `name` | Required title¹ | Display title; may be replaced by a nonempty `names` object. |
+| `options` | Required | 1–16 choices; each has `value` and `name` or `names`. |
+| `default` | **Optional** | Omit to use the built-in initial value. |
+
+¹ `name` can be replaced by `names`. Other shared optional properties are listed [above](#required-and-optional-properties).
+
+
 **Appearance:** Rounded dropdown with translated option labels
 
 **Value:** One option's string `value`
@@ -115,7 +218,17 @@ Each option accepts optional `names`. HA displays labels; discovery templates ma
 
 ![Portal switch control](https://raw.githubusercontent.com/wiki/rkubera/ArdPortal/assets/control-switch.jpg)
 
-**Complete field JSON:**
+**Minimal field JSON:**
+
+```json
+{
+  "id": "enabled",
+  "type": "switch",
+  "name": "Enabled"
+}
+```
+
+**Full field JSON:**
 
 ```json
 {
@@ -125,6 +238,18 @@ Each option accepts optional `names`. HA displays labels; discovery templates ma
   "default": false
 }
 ```
+
+**Properties in the full example:**
+
+| Property | Required? | Meaning / default |
+| --- | --- | --- |
+| `id` | Required | Stable application key; unique across registered pages. |
+| `type` | Required | Enabled field type. |
+| `name` | Required title¹ | Display title; may be replaced by a nonempty `names` object. |
+| `default` | **Optional** | Omit to use the built-in initial value. |
+
+¹ `name` can be replaced by `names`. Other shared optional properties are listed [above](#required-and-optional-properties).
+
 
 **Appearance:** Graphical on/off switch
 
@@ -136,7 +261,17 @@ Code uses `true`/`false`; MQTT commands use unquoted `ON`/`OFF`.
 
 ![Portal edit control](https://raw.githubusercontent.com/wiki/rkubera/ArdPortal/assets/control-edit.jpg)
 
-**Complete field JSON:**
+**Minimal field JSON:**
+
+```json
+{
+  "id": "label",
+  "type": "edit",
+  "name": "Label"
+}
+```
+
+**Full field JSON:**
 
 ```json
 {
@@ -146,6 +281,18 @@ Code uses `true`/`false`; MQTT commands use unquoted `ON`/`OFF`.
   "default": "Room"
 }
 ```
+
+**Properties in the full example:**
+
+| Property | Required? | Meaning / default |
+| --- | --- | --- |
+| `id` | Required | Stable application key; unique across registered pages. |
+| `type` | Required | Enabled field type. |
+| `name` | Required title¹ | Display title; may be replaced by a nonempty `names` object. |
+| `default` | **Optional** | Omit to use the built-in initial value. |
+
+¹ `name` can be replaced by `names`. Other shared optional properties are listed [above](#required-and-optional-properties).
+
 
 **Appearance:** Rounded editable text input
 
@@ -157,7 +304,19 @@ Changes are sent automatically; MQTT accepts the text directly. Embedded NUL byt
 
 ![Portal climate control](https://raw.githubusercontent.com/wiki/rkubera/ArdPortal/assets/control-climate.jpg)
 
-**Complete field JSON:**
+**Minimal field JSON:**
+
+```json
+{
+  "id": "climate",
+  "type": "climate",
+  "name": "Climate",
+  "min": 10,
+  "max": 30
+}
+```
+
+**Full field JSON:**
 
 ```json
 {
@@ -188,6 +347,23 @@ Changes are sent automatically; MQTT accepts the text directly. Embedded NUL byt
 }
 ```
 
+**Properties in the full example:**
+
+| Property | Required? | Meaning / default |
+| --- | --- | --- |
+| `id` | Required | Stable application key; unique across registered pages. |
+| `type` | Required | Enabled field type. |
+| `name` | Required title¹ | Display title; may be replaced by a nonempty `names` object. |
+| `min` | Required | Lower bound; required for this field type. |
+| `max` | Required | Upper bound; must be greater than `min`. |
+| `step` | **Optional** | Defaults to 1 for slider or 0.5 for climate. |
+| `modes` | **Optional** | Omit to hide the climate mode selector. |
+| `fan_modes` | **Optional** | Omit to hide the climate fan selector. |
+| `default` | **Optional** | Omit to use the built-in initial value. |
+
+¹ `name` can be replaced by `names`. Other shared optional properties are listed [above](#required-and-optional-properties).
+
+
 **Appearance:** Circular temperature dial, plus/minus, optional mode buttons and fan selector
 
 **Value:** Object with target/current temperature and optional mode/fan state
@@ -210,7 +386,17 @@ commands use `_temperature`; mode uses `_mode`; fan mode uses `_fan`.
 
 ![Portal binary_sensor control](https://raw.githubusercontent.com/wiki/rkubera/ArdPortal/assets/control-binary_sensor.jpg)
 
-**Complete field JSON:**
+**Minimal field JSON:**
+
+```json
+{
+  "id": "binary_sensor",
+  "type": "binary_sensor",
+  "name": "Binary sensor"
+}
+```
+
+**Full field JSON:**
 
 ```json
 {
@@ -228,6 +414,21 @@ commands use `_temperature`; mode uses `_mode`; fan mode uses `_fan`.
 }
 ```
 
+**Properties in the full example:**
+
+| Property | Required? | Meaning / default |
+| --- | --- | --- |
+| `id` | Required | Stable application key; unique across registered pages. |
+| `type` | Required | Enabled field type. |
+| `name` | Required title¹ | Display title; may be replaced by a nonempty `names` object. |
+| `default` | **Optional** | Omit to use the built-in initial value. |
+| `readonly` | **Optional** | Omit to use the preset editability policy. |
+| `controls` | **Optional** | Omit to use the preset controls; supplying an array replaces them. |
+| `ha` | **Optional** | Omit to use automatic HA discovery; supplied properties override defaults. |
+
+¹ `name` can be replaced by `names`. Other shared optional properties are listed [above](#required-and-optional-properties).
+
+
 **Default / example:** `false`
 
 Boolean measurement shown as a graphical status badge. Code must use a boolean, not the string `"ON"`. HA payloads are `ON`/`OFF`; its `device_class` can describe motion, a door or another binary condition.
@@ -236,7 +437,17 @@ Boolean measurement shown as a graphical status badge. Code must use a boolean, 
 
 ![Portal date control](https://raw.githubusercontent.com/wiki/rkubera/ArdPortal/assets/control-date.jpg)
 
-**Complete field JSON:**
+**Minimal field JSON:**
+
+```json
+{
+  "id": "date",
+  "type": "date",
+  "name": "Date"
+}
+```
+
+**Full field JSON:**
 
 ```json
 {
@@ -259,6 +470,20 @@ Boolean measurement shown as a graphical status badge. Code must use a boolean, 
 }
 ```
 
+**Properties in the full example:**
+
+| Property | Required? | Meaning / default |
+| --- | --- | --- |
+| `id` | Required | Stable application key; unique across registered pages. |
+| `type` | Required | Enabled field type. |
+| `name` | Required title¹ | Display title; may be replaced by a nonempty `names` object. |
+| `default` | **Optional** | Omit to use the built-in initial value. |
+| `controls` | **Optional** | Omit to use the preset controls; supplying an array replaces them. |
+| `ha` | **Optional** | Omit to use automatic HA discovery; supplied properties override defaults. |
+
+¹ `name` can be replaced by `names`. Other shared optional properties are listed [above](#required-and-optional-properties).
+
+
 **Default / example:** `"2000-01-01"`
 
 Editable date input. State and MQTT payload use `YYYY-MM-DD`; calendar validity is checked, including leap years.
@@ -267,7 +492,17 @@ Editable date input. State and MQTT payload use `YYYY-MM-DD`; calendar validity 
 
 ![Portal time control](https://raw.githubusercontent.com/wiki/rkubera/ArdPortal/assets/control-time.jpg)
 
-**Complete field JSON:**
+**Minimal field JSON:**
+
+```json
+{
+  "id": "time",
+  "type": "time",
+  "name": "Time"
+}
+```
+
+**Full field JSON:**
 
 ```json
 {
@@ -290,6 +525,20 @@ Editable date input. State and MQTT payload use `YYYY-MM-DD`; calendar validity 
 }
 ```
 
+**Properties in the full example:**
+
+| Property | Required? | Meaning / default |
+| --- | --- | --- |
+| `id` | Required | Stable application key; unique across registered pages. |
+| `type` | Required | Enabled field type. |
+| `name` | Required title¹ | Display title; may be replaced by a nonempty `names` object. |
+| `default` | **Optional** | Omit to use the built-in initial value. |
+| `controls` | **Optional** | Omit to use the preset controls; supplying an array replaces them. |
+| `ha` | **Optional** | Omit to use automatic HA discovery; supplied properties override defaults. |
+
+¹ `name` can be replaced by `names`. Other shared optional properties are listed [above](#required-and-optional-properties).
+
+
 **Default / example:** `"00:00:00"`
 
 Editable time input. Stored state and MQTT payload use `HH:MM:SS`, with hours 00–23 and minutes/seconds 00–59. The portal adds seconds when the browser returns only hours and minutes.
@@ -298,7 +547,17 @@ Editable time input. Stored state and MQTT payload use `HH:MM:SS`, with hours 00
 
 ![Portal datetime control](https://raw.githubusercontent.com/wiki/rkubera/ArdPortal/assets/control-datetime.jpg)
 
-**Complete field JSON:**
+**Minimal field JSON:**
+
+```json
+{
+  "id": "datetime",
+  "type": "datetime",
+  "name": "Datetime"
+}
+```
+
+**Full field JSON:**
 
 ```json
 {
@@ -321,6 +580,20 @@ Editable time input. Stored state and MQTT payload use `HH:MM:SS`, with hours 00
 }
 ```
 
+**Properties in the full example:**
+
+| Property | Required? | Meaning / default |
+| --- | --- | --- |
+| `id` | Required | Stable application key; unique across registered pages. |
+| `type` | Required | Enabled field type. |
+| `name` | Required title¹ | Display title; may be replaced by a nonempty `names` object. |
+| `default` | **Optional** | Omit to use the built-in initial value. |
+| `controls` | **Optional** | Omit to use the preset controls; supplying an array replaces them. |
+| `ha` | **Optional** | Omit to use automatic HA discovery; supplied properties override defaults. |
+
+¹ `name` can be replaced by `names`. Other shared optional properties are listed [above](#required-and-optional-properties).
+
+
 **Default / example:** `"2000-01-01T00:00:00Z"`
 
 Date/time input with an ISO-style string containing a timezone: for example `2026-10-02T12:30:00Z` or `2026-10-02T14:30:00+02:00`. Fractional seconds are accepted. The browser control sends a UTC `Z` value.
@@ -329,7 +602,17 @@ Date/time input with an ISO-style string containing a timezone: for example `202
 
 ![Portal device_tracker control](https://raw.githubusercontent.com/wiki/rkubera/ArdPortal/assets/control-device_tracker.jpg)
 
-**Complete field JSON:**
+**Minimal field JSON:**
+
+```json
+{
+  "id": "device_tracker",
+  "type": "device_tracker",
+  "name": "Device tracker"
+}
+```
+
+**Full field JSON:**
 
 ```json
 {
@@ -347,6 +630,21 @@ Date/time input with an ISO-style string containing a timezone: for example `202
 }
 ```
 
+**Properties in the full example:**
+
+| Property | Required? | Meaning / default |
+| --- | --- | --- |
+| `id` | Required | Stable application key; unique across registered pages. |
+| `type` | Required | Enabled field type. |
+| `name` | Required title¹ | Display title; may be replaced by a nonempty `names` object. |
+| `default` | **Optional** | Omit to use the built-in initial value. |
+| `readonly` | **Optional** | Omit to use the preset editability policy. |
+| `controls` | **Optional** | Omit to use the preset controls; supplying an array replaces them. |
+| `ha` | **Optional** | Omit to use automatic HA discovery; supplied properties override defaults. |
+
+¹ `name` can be replaced by `names`. Other shared optional properties are listed [above](#required-and-optional-properties).
+
+
 **Default / example:** `"not_home"`
 
 Read-only string state. The preset advertises `home` and `not_home` as the presence payloads. Report presence from code; the library does not locate a person or obtain GPS coordinates. Additional tracker discovery properties belong in `ha`.
@@ -361,7 +659,17 @@ composite-state limit. The application is responsible for operating hardware.
 
 ![Portal light control](https://raw.githubusercontent.com/wiki/rkubera/ArdPortal/assets/control-light.jpg)
 
-**Complete field JSON:**
+**Minimal field JSON:**
+
+```json
+{
+  "id": "backlight",
+  "type": "light",
+  "name": "Backlight"
+}
+```
+
+**Full field JSON:**
 
 ```json
 {
@@ -415,6 +723,20 @@ composite-state limit. The application is responsible for operating hardware.
 }
 ```
 
+**Properties in the full example:**
+
+| Property | Required? | Meaning / default |
+| --- | --- | --- |
+| `id` | Required | Stable application key; unique across registered pages. |
+| `type` | Required | Enabled field type. |
+| `name` | Required title¹ | Display title; may be replaced by a nonempty `names` object. |
+| `default` | **Optional** | Omit to use the built-in initial value. |
+| `controls` | **Optional** | Omit to use the preset controls; supplying an array replaces them. |
+| `ha` | **Optional** | Omit to use automatic HA discovery; supplied properties override defaults. |
+
+¹ `name` can be replaced by `names`. Other shared optional properties are listed [above](#required-and-optional-properties).
+
+
 The control displays a power toggle, brightness slider (0–255, step 1) and a rounded
 color swatch opening the browser color picker. Its preset uses RGB and JSON MQTT
 commands. The default state is included in the definition below.
@@ -439,7 +761,17 @@ controls and application behavior.
 
 ![Portal fan control](https://raw.githubusercontent.com/wiki/rkubera/ArdPortal/assets/control-fan.jpg)
 
-**Complete field JSON:**
+**Minimal field JSON:**
+
+```json
+{
+  "id": "fan",
+  "type": "fan",
+  "name": "Fan"
+}
+```
+
+**Full field JSON:**
 
 ```json
 {
@@ -506,6 +838,20 @@ controls and application behavior.
 }
 ```
 
+**Properties in the full example:**
+
+| Property | Required? | Meaning / default |
+| --- | --- | --- |
+| `id` | Required | Stable application key; unique across registered pages. |
+| `type` | Required | Enabled field type. |
+| `name` | Required title¹ | Display title; may be replaced by a nonempty `names` object. |
+| `default` | **Optional** | Omit to use the built-in initial value. |
+| `controls` | **Optional** | Omit to use the preset controls; supplying an array replaces them. |
+| `ha` | **Optional** | Omit to use automatic HA discovery; supplied properties override defaults. |
+
+¹ `name` can be replaced by `names`. Other shared optional properties are listed [above](#required-and-optional-properties).
+
+
 The control displays power, speed (0–100%), oscillation and direction. Its default state is included in the definition below.
 
 Oscillation accepts `oscillate_on`/`oscillate_off`; direction accepts
@@ -517,7 +863,17 @@ Changing speed does not automatically turn on the fan.
 
 ![Portal cover control](https://raw.githubusercontent.com/wiki/rkubera/ArdPortal/assets/control-cover.jpg)
 
-**Complete field JSON:**
+**Minimal field JSON:**
+
+```json
+{
+  "id": "cover",
+  "type": "cover",
+  "name": "Cover"
+}
+```
+
+**Full field JSON:**
 
 ```json
 {
@@ -584,6 +940,20 @@ Changing speed does not automatically turn on the fan.
 }
 ```
 
+**Properties in the full example:**
+
+| Property | Required? | Meaning / default |
+| --- | --- | --- |
+| `id` | Required | Stable application key; unique across registered pages. |
+| `type` | Required | Enabled field type. |
+| `name` | Required title¹ | Display title; may be replaced by a nonempty `names` object. |
+| `default` | **Optional** | Omit to use the built-in initial value. |
+| `controls` | **Optional** | Omit to use the preset controls; supplying an array replaces them. |
+| `ha` | **Optional** | Omit to use automatic HA discovery; supplied properties override defaults. |
+
+¹ `name` can be replaced by `names`. Other shared optional properties are listed [above](#required-and-optional-properties).
+
+
 The control provides Open, Close and Stop buttons plus position and tilt sliders,
 both 0–100 in steps of 1. Its default state is
 `{"state":"closed","position":0,"tilt":0}`. Action payloads are `OPEN`, `CLOSE`
@@ -595,7 +965,17 @@ the matching button. Action acceptance alone does not change reported position.
 
 ![Portal valve control](https://raw.githubusercontent.com/wiki/rkubera/ArdPortal/assets/control-valve.jpg)
 
-**Complete field JSON:**
+**Minimal field JSON:**
+
+```json
+{
+  "id": "valve",
+  "type": "valve",
+  "name": "Valve"
+}
+```
+
+**Full field JSON:**
 
 ```json
 {
@@ -639,6 +1019,20 @@ the matching button. Action acceptance alone does not change reported position.
 }
 ```
 
+**Properties in the full example:**
+
+| Property | Required? | Meaning / default |
+| --- | --- | --- |
+| `id` | Required | Stable application key; unique across registered pages. |
+| `type` | Required | Enabled field type. |
+| `name` | Required title¹ | Display title; may be replaced by a nonempty `names` object. |
+| `default` | **Optional** | Omit to use the built-in initial value. |
+| `controls` | **Optional** | Omit to use the preset controls; supplying an array replaces them. |
+| `ha` | **Optional** | Omit to use automatic HA discovery; supplied properties override defaults. |
+
+¹ `name` can be replaced by `names`. Other shared optional properties are listed [above](#required-and-optional-properties).
+
+
 The control provides Open/Close buttons and a position slider (0–100, step 1).
 Its default is `{"state":"closed","position":0}`. The built-in Open and Close
 buttons send action payloads `100` and `0`; intermediate numeric positions use
@@ -650,7 +1044,17 @@ Report the resulting state/position separately, for example
 
 ![Portal humidifier control](https://raw.githubusercontent.com/wiki/rkubera/ArdPortal/assets/control-humidifier.jpg)
 
-**Complete field JSON:**
+**Minimal field JSON:**
+
+```json
+{
+  "id": "humidifier",
+  "type": "humidifier",
+  "name": "Humidifier"
+}
+```
+
+**Full field JSON:**
 
 ```json
 {
@@ -712,6 +1116,20 @@ Report the resulting state/position separately, for example
 }
 ```
 
+**Properties in the full example:**
+
+| Property | Required? | Meaning / default |
+| --- | --- | --- |
+| `id` | Required | Stable application key; unique across registered pages. |
+| `type` | Required | Enabled field type. |
+| `name` | Required title¹ | Display title; may be replaced by a nonempty `names` object. |
+| `default` | **Optional** | Omit to use the built-in initial value. |
+| `controls` | **Optional** | Omit to use the preset controls; supplying an array replaces them. |
+| `ha` | **Optional** | Omit to use automatic HA discovery; supplied properties override defaults. |
+
+¹ `name` can be replaced by `names`. Other shared optional properties are listed [above](#required-and-optional-properties).
+
+
 The control uses a circular humidity dial (0–100%, step 1), power toggle and
 mode selector. Its modes use rounded buttons like Climate, with the current mode also shown
 inside the dial. Its active arc uses solid dark blue while on and gray while off. Its default state is included in the definition below.
@@ -726,7 +1144,17 @@ top-level climate `modes`/`fan_modes` do not configure this descriptor.
 
 ![Portal water_heater control](https://raw.githubusercontent.com/wiki/rkubera/ArdPortal/assets/control-water_heater.jpg)
 
-**Complete field JSON:**
+**Minimal field JSON:**
+
+```json
+{
+  "id": "water_heater",
+  "type": "water_heater",
+  "name": "Water heater"
+}
+```
+
+**Full field JSON:**
 
 ```json
 {
@@ -787,6 +1215,20 @@ top-level climate `modes`/`fan_modes` do not configure this descriptor.
 }
 ```
 
+**Properties in the full example:**
+
+| Property | Required? | Meaning / default |
+| --- | --- | --- |
+| `id` | Required | Stable application key; unique across registered pages. |
+| `type` | Required | Enabled field type. |
+| `name` | Required title¹ | Display title; may be replaced by a nonempty `names` object. |
+| `default` | **Optional** | Omit to use the built-in initial value. |
+| `controls` | **Optional** | Omit to use the preset controls; supplying an array replaces them. |
+| `ha` | **Optional** | Omit to use automatic HA discovery; supplied properties override defaults. |
+
+¹ `name` can be replaced by `names`. Other shared optional properties are listed [above](#required-and-optional-properties).
+
+
 The control uses a temperature dial (30–80 °C, step 1) and mode selector.
 Its mode selector uses rounded buttons like Climate, and the current mode appears
 inside the dial. Its dial uses solid dark orange in active modes and gray in `off` mode.
@@ -811,7 +1253,17 @@ widgets display reported values and settings, not a thermostat algorithm.
 
 ![Portal siren control](https://raw.githubusercontent.com/wiki/rkubera/ArdPortal/assets/control-siren.jpg)
 
-**Complete field JSON:**
+**Minimal field JSON:**
+
+```json
+{
+  "id": "siren",
+  "type": "siren",
+  "name": "Siren"
+}
+```
+
+**Full field JSON:**
 
 ```json
 {
@@ -878,6 +1330,20 @@ widgets display reported values and settings, not a thermostat algorithm.
 }
 ```
 
+**Properties in the full example:**
+
+| Property | Required? | Meaning / default |
+| --- | --- | --- |
+| `id` | Required | Stable application key; unique across registered pages. |
+| `type` | Required | Enabled field type. |
+| `name` | Required title¹ | Display title; may be replaced by a nonempty `names` object. |
+| `default` | **Optional** | Omit to use the built-in initial value. |
+| `controls` | **Optional** | Omit to use the preset controls; supplying an array replaces them. |
+| `ha` | **Optional** | Omit to use automatic HA discovery; supplied properties override defaults. |
+
+¹ `name` can be replaced by `names`. Other shared optional properties are listed [above](#required-and-optional-properties).
+
+
 The control provides power, tone, duration and volume controls. Its default state is included in the definition below.
 
 Tones are `alarm`/`bell`; duration is 1–300 seconds in steps of 1; volume is 0–1
@@ -890,7 +1356,17 @@ stop a physical siren after `duration`; implement that behavior in the applicati
 
 ![Portal lock control](https://raw.githubusercontent.com/wiki/rkubera/ArdPortal/assets/control-lock.jpg)
 
-**Complete field JSON:**
+**Minimal field JSON:**
+
+```json
+{
+  "id": "lock",
+  "type": "lock",
+  "name": "Lock"
+}
+```
+
+**Full field JSON:**
 
 ```json
 {
@@ -931,6 +1407,20 @@ stop a physical siren after `duration`; implement that behavior in the applicati
 }
 ```
 
+**Properties in the full example:**
+
+| Property | Required? | Meaning / default |
+| --- | --- | --- |
+| `id` | Required | Stable application key; unique across registered pages. |
+| `type` | Required | Enabled field type. |
+| `name` | Required title¹ | Display title; may be replaced by a nonempty `names` object. |
+| `default` | **Optional** | Omit to use the built-in initial value. |
+| `controls` | **Optional** | Omit to use the preset controls; supplying an array replaces them. |
+| `ha` | **Optional** | Omit to use automatic HA discovery; supplied properties override defaults. |
+
+¹ `name` can be replaced by `names`. Other shared optional properties are listed [above](#required-and-optional-properties).
+
+
 The control provides Lock, Unlock and Open buttons. Default reported state is
 `"LOCKED"`; action payloads are `LOCK`, `UNLOCK` and `OPEN` on the base topic.
 Report `LOCKED`, `LOCKING`, `UNLOCKED`, `UNLOCKING` or `OPEN` as appropriate.
@@ -941,7 +1431,17 @@ button highlighting follows reported state, not merely the click.
 
 ![Portal alarm_control_panel control](https://raw.githubusercontent.com/wiki/rkubera/ArdPortal/assets/control-alarm_control_panel.jpg)
 
-**Complete field JSON:**
+**Minimal field JSON:**
+
+```json
+{
+  "id": "alarm_control_panel",
+  "type": "alarm_control_panel",
+  "name": "Alarm control panel"
+}
+```
+
+**Full field JSON:**
 
 ```json
 {
@@ -996,6 +1496,20 @@ button highlighting follows reported state, not merely the click.
 }
 ```
 
+**Properties in the full example:**
+
+| Property | Required? | Meaning / default |
+| --- | --- | --- |
+| `id` | Required | Stable application key; unique across registered pages. |
+| `type` | Required | Enabled field type. |
+| `name` | Required title¹ | Display title; may be replaced by a nonempty `names` object. |
+| `default` | **Optional** | Omit to use the built-in initial value. |
+| `controls` | **Optional** | Omit to use the preset controls; supplying an array replaces them. |
+| `ha` | **Optional** | Omit to use automatic HA discovery; supplied properties override defaults. |
+
+¹ `name` can be replaced by `names`. Other shared optional properties are listed [above](#required-and-optional-properties).
+
+
 The control provides Arm home, Arm away, Arm night, Disarm and Trigger
 buttons. Its default state is `"disarmed"`; commands are `ARM_HOME`, `ARM_AWAY`,
 `ARM_NIGHT`, `DISARM` and `TRIGGER` on the base topic. Matching reported states
@@ -1009,7 +1523,17 @@ reported state.
 
 ![Portal vacuum control](https://raw.githubusercontent.com/wiki/rkubera/ArdPortal/assets/control-vacuum.jpg)
 
-**Complete field JSON:**
+**Minimal field JSON:**
+
+```json
+{
+  "id": "vacuum",
+  "type": "vacuum",
+  "name": "Vacuum"
+}
+```
+
+**Full field JSON:**
 
 ```json
 {
@@ -1106,6 +1630,20 @@ reported state.
 }
 ```
 
+**Properties in the full example:**
+
+| Property | Required? | Meaning / default |
+| --- | --- | --- |
+| `id` | Required | Stable application key; unique across registered pages. |
+| `type` | Required | Enabled field type. |
+| `name` | Required title¹ | Display title; may be replaced by a nonempty `names` object. |
+| `default` | **Optional** | Omit to use the built-in initial value. |
+| `controls` | **Optional** | Omit to use the preset controls; supplying an array replaces them. |
+| `ha` | **Optional** | Omit to use automatic HA discovery; supplied properties override defaults. |
+
+¹ `name` can be replaced by `names`. Other shared optional properties are listed [above](#required-and-optional-properties).
+
+
 The control provides Clean, Stop, Pause, Return to base, Locate and Clean spot
 buttons, a fan-speed selector, and a JSON custom-command input. Its default state is
 `{"state":"docked","fan_speed":"normal"}`. Base-topic action payloads are
@@ -1123,7 +1661,17 @@ callback reports both operating state and the selected action. Raw state text is
 
 ![Portal lawn_mower control](https://raw.githubusercontent.com/wiki/rkubera/ArdPortal/assets/control-lawn_mower.jpg)
 
-**Complete field JSON:**
+**Minimal field JSON:**
+
+```json
+{
+  "id": "lawn_mower",
+  "type": "lawn_mower",
+  "name": "Lawn mower"
+}
+```
+
+**Full field JSON:**
 
 ```json
 {
@@ -1163,6 +1711,20 @@ callback reports both operating state and the selected action. Raw state text is
 }
 ```
 
+**Properties in the full example:**
+
+| Property | Required? | Meaning / default |
+| --- | --- | --- |
+| `id` | Required | Stable application key; unique across registered pages. |
+| `type` | Required | Enabled field type. |
+| `name` | Required title¹ | Display title; may be replaced by a nonempty `names` object. |
+| `default` | **Optional** | Omit to use the built-in initial value. |
+| `controls` | **Optional** | Omit to use the preset controls; supplying an array replaces them. |
+| `ha` | **Optional** | Omit to use automatic HA discovery; supplied properties override defaults. |
+
+¹ `name` can be replaced by `names`. Other shared optional properties are listed [above](#required-and-optional-properties).
+
+
 The control provides Start mowing, Pause and Return to base buttons. Default
 state is `"docked"`; command suffix/payload pairs are `_start`/`START`,
 `_pause`/`PAUSE` and `_dock`/`DOCK`. Report `mowing`, `paused`, `returning` or
@@ -1173,7 +1735,17 @@ navigation and safety interlocks belong to the application.
 
 ![Portal update control](https://raw.githubusercontent.com/wiki/rkubera/ArdPortal/assets/control-update.jpg)
 
-**Complete field JSON:**
+**Minimal field JSON:**
+
+```json
+{
+  "id": "update",
+  "type": "update",
+  "name": "Update"
+}
+```
+
+**Full field JSON:**
 
 ```json
 {
@@ -1202,6 +1774,20 @@ navigation and safety interlocks belong to the application.
 }
 ```
 
+**Properties in the full example:**
+
+| Property | Required? | Meaning / default |
+| --- | --- | --- |
+| `id` | Required | Stable application key; unique across registered pages. |
+| `type` | Required | Enabled field type. |
+| `name` | Required title¹ | Display title; may be replaced by a nonempty `names` object. |
+| `default` | **Optional** | Omit to use the built-in initial value. |
+| `controls` | **Optional** | Omit to use the preset controls; supplying an array replaces them. |
+| `ha` | **Optional** | Omit to use automatic HA discovery; supplied properties override defaults. |
+
+¹ `name` can be replaced by `names`. Other shared optional properties are listed [above](#required-and-optional-properties).
+
+
 The control carries installed/latest firmware versions and an installation action. The portal preset displays the Install button; version metadata is used by the HA update entity.
 Its default state is
 `{"installed_version":"0.0.0","latest_version":"0.0.0","in_progress":false}`.
@@ -1222,7 +1808,17 @@ All use the base command topic.
 
 ![Portal button control](https://raw.githubusercontent.com/wiki/rkubera/ArdPortal/assets/control-button.jpg)
 
-**Complete field JSON:**
+**Minimal field JSON:**
+
+```json
+{
+  "id": "button",
+  "type": "button",
+  "name": "Button"
+}
+```
+
+**Full field JSON:**
 
 ```json
 {
@@ -1246,6 +1842,20 @@ All use the base command topic.
 }
 ```
 
+**Properties in the full example:**
+
+| Property | Required? | Meaning / default |
+| --- | --- | --- |
+| `id` | Required | Stable application key; unique across registered pages. |
+| `type` | Required | Enabled field type. |
+| `name` | Required title¹ | Display title; may be replaced by a nonempty `names` object. |
+| `default` | **Optional** | Omit to use the built-in initial value. |
+| `controls` | **Optional** | Omit to use the preset controls; supplying an array replaces them. |
+| `ha` | **Optional** | Omit to use automatic HA discovery; supplied properties override defaults. |
+
+¹ `name` can be replaced by `names`. Other shared optional properties are listed [above](#required-and-optional-properties).
+
+
 **Appearance:** Action button
 
 **Value:** Literal string `PRESS`; perform a short operation, such as queuing a calibration.
@@ -1254,7 +1864,17 @@ All use the base command topic.
 
 ![Portal scene control](https://raw.githubusercontent.com/wiki/rkubera/ArdPortal/assets/control-scene.jpg)
 
-**Complete field JSON:**
+**Minimal field JSON:**
+
+```json
+{
+  "id": "scene",
+  "type": "scene",
+  "name": "Scene"
+}
+```
+
+**Full field JSON:**
 
 ```json
 {
@@ -1278,6 +1898,20 @@ All use the base command topic.
 }
 ```
 
+**Properties in the full example:**
+
+| Property | Required? | Meaning / default |
+| --- | --- | --- |
+| `id` | Required | Stable application key; unique across registered pages. |
+| `type` | Required | Enabled field type. |
+| `name` | Required title¹ | Display title; may be replaced by a nonempty `names` object. |
+| `default` | **Optional** | Omit to use the built-in initial value. |
+| `controls` | **Optional** | Omit to use the preset controls; supplying an array replaces them. |
+| `ha` | **Optional** | Omit to use automatic HA discovery; supplied properties override defaults. |
+
+¹ `name` can be replaced by `names`. Other shared optional properties are listed [above](#required-and-optional-properties).
+
+
 **Appearance:** Gray rounded button with the scene name
 
 **Value:** Literal string `ON`; activate a predefined application scene.
@@ -1286,7 +1920,17 @@ All use the base command topic.
 
 ![Portal notify control](https://raw.githubusercontent.com/wiki/rkubera/ArdPortal/assets/control-notify.jpg)
 
-**Complete field JSON:**
+**Minimal field JSON:**
+
+```json
+{
+  "id": "notify",
+  "type": "notify",
+  "name": "Notify"
+}
+```
+
+**Full field JSON:**
 
 ```json
 {
@@ -1308,6 +1952,20 @@ All use the base command topic.
 }
 ```
 
+**Properties in the full example:**
+
+| Property | Required? | Meaning / default |
+| --- | --- | --- |
+| `id` | Required | Stable application key; unique across registered pages. |
+| `type` | Required | Enabled field type. |
+| `name` | Required title¹ | Display title; may be replaced by a nonempty `names` object. |
+| `default` | **Optional** | Omit to use the built-in initial value. |
+| `controls` | **Optional** | Omit to use the preset controls; supplying an array replaces them. |
+| `ha` | **Optional** | Omit to use automatic HA discovery; supplied properties override defaults. |
+
+¹ `name` can be replaced by `names`. Other shared optional properties are listed [above](#required-and-optional-properties).
+
+
 **Appearance:** Text input and Send button
 
 **Value:** String notification text, up to 512 bytes; the application delivers or processes it.
@@ -1316,7 +1974,17 @@ All use the base command topic.
 
 ![Portal infrared control](https://raw.githubusercontent.com/wiki/rkubera/ArdPortal/assets/control-infrared.jpg)
 
-**Complete field JSON:**
+**Minimal field JSON:**
+
+```json
+{
+  "id": "infrared",
+  "type": "infrared",
+  "name": "Infrared"
+}
+```
+
+**Full field JSON:**
 
 ```json
 {
@@ -1338,6 +2006,20 @@ All use the base command topic.
   }
 }
 ```
+
+**Properties in the full example:**
+
+| Property | Required? | Meaning / default |
+| --- | --- | --- |
+| `id` | Required | Stable application key; unique across registered pages. |
+| `type` | Required | Enabled field type. |
+| `name` | Required title¹ | Display title; may be replaced by a nonempty `names` object. |
+| `default` | **Optional** | Omit to use the built-in initial value. |
+| `controls` | **Optional** | Omit to use the preset controls; supplying an array replaces them. |
+| `ha` | **Optional** | Omit to use automatic HA discovery; supplied properties override defaults. |
+
+¹ `name` can be replaced by `names`. Other shared optional properties are listed [above](#required-and-optional-properties).
+
 
 **Appearance:** JSON input and Send button
 
@@ -1366,7 +2048,17 @@ connected, and are not replayed on reconnect or during periodic refresh.
 
 ![Portal event control](https://raw.githubusercontent.com/wiki/rkubera/ArdPortal/assets/control-event.jpg)
 
-**Complete field JSON:**
+**Minimal field JSON:**
+
+```json
+{
+  "id": "event",
+  "type": "event",
+  "name": "Event"
+}
+```
+
+**Full field JSON:**
 
 ```json
 {
@@ -1389,6 +2081,21 @@ connected, and are not replayed on reconnect or during periodic refresh.
 }
 ```
 
+**Properties in the full example:**
+
+| Property | Required? | Meaning / default |
+| --- | --- | --- |
+| `id` | Required | Stable application key; unique across registered pages. |
+| `type` | Required | Enabled field type. |
+| `name` | Required title¹ | Display title; may be replaced by a nonempty `names` object. |
+| `default` | **Optional** | Omit to use the built-in initial value. |
+| `readonly` | **Optional** | Omit to use the preset editability policy. |
+| `controls` | **Optional** | Omit to use the preset controls; supplying an array replaces them. |
+| `ha` | **Optional** | Omit to use automatic HA discovery; supplied properties override defaults. |
+
+¹ `name` can be replaced by `names`. Other shared optional properties are listed [above](#required-and-optional-properties).
+
+
 **Default / example:** `{"event_type":"press"}`; preset types `press`, `double_press`, `long_press`
 
 Publish an object whose `event_type` belongs to `ha.event_types`. Additional event data may be included. See the C++ publication example below.
@@ -1397,7 +2104,17 @@ Publish an object whose `event_type` belongs to `ha.event_types`. Additional eve
 
 ![Portal device_trigger control](https://raw.githubusercontent.com/wiki/rkubera/ArdPortal/assets/control-device_trigger.jpg)
 
-**Complete field JSON:**
+**Minimal field JSON:**
+
+```json
+{
+  "id": "device_trigger",
+  "type": "device_trigger",
+  "name": "Device trigger"
+}
+```
+
+**Full field JSON:**
 
 ```json
 {
@@ -1417,6 +2134,21 @@ Publish an object whose `event_type` belongs to `ha.event_types`. Additional eve
 }
 ```
 
+**Properties in the full example:**
+
+| Property | Required? | Meaning / default |
+| --- | --- | --- |
+| `id` | Required | Stable application key; unique across registered pages. |
+| `type` | Required | Enabled field type. |
+| `name` | Required title¹ | Display title; may be replaced by a nonempty `names` object. |
+| `default` | **Optional** | Omit to use the built-in initial value. |
+| `readonly` | **Optional** | Omit to use the preset editability policy. |
+| `controls` | **Optional** | Omit to use the preset controls; supplying an array replaces them. |
+| `ha` | **Optional** | Omit to use automatic HA discovery; supplied properties override defaults. |
+
+¹ `name` can be replaced by `names`. Other shared optional properties are listed [above](#required-and-optional-properties).
+
+
 **Default / example:** `"PRESS"`
 
 Creates HA MQTT `device_automation` discovery with `automation_type: "trigger"`, preset type `button_short_press`, subtype `button_1` and payload `PRESS`. Override these in `ha` to describe your trigger; emit the configured payload string.
@@ -1425,7 +2157,17 @@ Creates HA MQTT `device_automation` discovery with `automation_type: "trigger"`,
 
 ![Portal tag control](https://raw.githubusercontent.com/wiki/rkubera/ArdPortal/assets/control-tag.jpg)
 
-**Complete field JSON:**
+**Minimal field JSON:**
+
+```json
+{
+  "id": "tag",
+  "type": "tag",
+  "name": "Tag"
+}
+```
+
+**Full field JSON:**
 
 ```json
 {
@@ -1440,6 +2182,21 @@ Creates HA MQTT `device_automation` discovery with `automation_type: "trigger"`,
   }
 }
 ```
+
+**Properties in the full example:**
+
+| Property | Required? | Meaning / default |
+| --- | --- | --- |
+| `id` | Required | Stable application key; unique across registered pages. |
+| `type` | Required | Enabled field type. |
+| `name` | Required title¹ | Display title; may be replaced by a nonempty `names` object. |
+| `default` | **Optional** | Omit to use the built-in initial value. |
+| `readonly` | **Optional** | Omit to use the preset editability policy. |
+| `controls` | **Optional** | Omit to use the preset controls; supplying an array replaces them. |
+| `ha` | **Optional** | Omit to use automatic HA discovery; supplied properties override defaults. |
+
+¹ `name` can be replaced by `names`. Other shared optional properties are listed [above](#required-and-optional-properties).
+
 
 **Default / example:** `""`; example `"tag-123"`
 
