@@ -12,6 +12,23 @@ not every capability that Home Assistant may support. Register a field with its
 `id`, `type` and `name`; add only the options you need. Field IDs are stable
 application keys, not C++ variable declarations.
 
+Every control below includes a **complete field definition**, not merely its state payload. Copy the object into a page's `fields` array. The examples explicitly show defaults and, where applicable, the built-in `controls` and `ha` configuration. You may omit preset properties when you want the library defaults. `$state`, `$command` and `$command:<suffix>` are topic placeholders expanded by the library. Internal normalization properties are not needed in your JSON.
+
+A page containing one or more of these objects has this structure:
+
+```json
+{
+  "id": "settings",
+  "name": "Settings",
+  "order": 10,
+  "fields": [
+    {"id": "enabled", "type": "switch", "name": "Enabled", "default": false}
+  ]
+}
+```
+
+Each field ID must be unique across registered pages. See [Dynamic pages](https://github.com/rkubera/ArdPortal/wiki/Dynamic-Pages) for page registration.
+
 
 [slider](#slider) · [text](#text) · [select](#select) · [edit](#edit) · [switch](#switch) · [climate](#climate) · [binary_sensor](#binary_sensor) · [date](#date) · [time](#time) · [datetime](#datetime) · [button](#button) · [scene](#scene) · [notify](#notify) · [infrared](#infrared) · [event](#event) · [device_trigger](#device_trigger) · [tag](#tag) · [device_tracker](#device_tracker) · [light](#light) · [fan](#fan) · [cover](#cover) · [valve](#valve) · [lock](#lock) · [alarm_control_panel](#alarm_control_panel) · [humidifier](#humidifier) · [siren](#siren) · [vacuum](#vacuum) · [lawn_mower](#lawn_mower) · [water_heater](#water_heater) · [update](#update)
 
@@ -19,55 +36,157 @@ application keys, not C++ variable declarations.
 
 ![Portal slider control](https://raw.githubusercontent.com/wiki/rkubera/ArdPortal/assets/control-slider.jpg)
 
+**Complete field JSON:**
+
+```json
+{
+  "id": "level",
+  "type": "slider",
+  "name": "Level",
+  "min": 0,
+  "max": 100,
+  "step": 1,
+  "default": 50
+}
+```
+
 **Appearance:** Slider with a live numeric readout
 
 **Value:** Number
 
-Required `min`/`max`; `step` defaults to 1. Example: `{"id":"level","type":"slider","name":"Level","min":0,"max":100,"step":5,"default":50}`. The value must lie on the step grid starting at `min`.
+Required `min`/`max`; `step` defaults to 1. The value must lie on the step grid starting at `min`.
 
 ## text
 
 ![Portal text control](https://raw.githubusercontent.com/wiki/rkubera/ArdPortal/assets/control-text.jpg)
 
+**Complete field JSON:**
+
+```json
+{
+  "id": "room_temperature",
+  "type": "text",
+  "name": "Room temperature",
+  "default": 20.5,
+  "unit_of_measurement": "°C",
+  "device_class": "temperature",
+  "state_class": "measurement"
+}
+```
+
 **Appearance:** Read-only value
 
 **Value:** Number or string (up to 512 bytes)
 
-Example: `{"id":"room_temperature","type":"text","name":"Room temperature","default":20.5,"unit_of_measurement":"°C","device_class":"temperature","state_class":"measurement"}`. Update with a code setter; portal/MQTT commands cannot edit it. String values such as `"Ready"` use the same type.
+Update with a code setter; portal/MQTT commands cannot edit it. String values such as `"Ready"` use the same type.
 
 ## select
 
 ![Portal select control](https://raw.githubusercontent.com/wiki/rkubera/ArdPortal/assets/control-select.jpg)
 
+**Complete field JSON:**
+
+```json
+{
+  "id": "profile",
+  "type": "select",
+  "name": "Profile",
+  "options": [
+    {
+      "value": "eco",
+      "name": "Economy"
+    },
+    {
+      "value": "comfort",
+      "name": "Comfort"
+    }
+  ],
+  "default": "eco"
+}
+```
+
 **Appearance:** Rounded dropdown with translated option labels
 
 **Value:** One option's string `value`
 
-Example: `{"id":"profile","type":"select","name":"Profile","options":[{"value":"eco","name":"Eco"},{"value":"normal","name":"Normal"}]}`. Each option accepts optional `names`. HA displays labels; discovery templates map those labels to/from stable MQTT values.
+Each option accepts optional `names`. HA displays labels; discovery templates map those labels to/from stable MQTT values.
 
 ## switch
 
 ![Portal switch control](https://raw.githubusercontent.com/wiki/rkubera/ArdPortal/assets/control-switch.jpg)
 
+**Complete field JSON:**
+
+```json
+{
+  "id": "enabled",
+  "type": "switch",
+  "name": "Enabled",
+  "default": false
+}
+```
+
 **Appearance:** Graphical on/off switch
 
 **Value:** Boolean
 
-Example: `{"id":"enabled","type":"switch","name":"Enabled","default":false}`. Code uses `true`/`false`; MQTT commands use unquoted `ON`/`OFF`.
+Code uses `true`/`false`; MQTT commands use unquoted `ON`/`OFF`.
 
 ## edit
 
 ![Portal edit control](https://raw.githubusercontent.com/wiki/rkubera/ArdPortal/assets/control-edit.jpg)
 
+**Complete field JSON:**
+
+```json
+{
+  "id": "label",
+  "type": "edit",
+  "name": "Label",
+  "default": "Room"
+}
+```
+
 **Appearance:** Rounded editable text input
 
 **Value:** String, at most 128 bytes
 
-Example: `{"id":"label","type":"edit","name":"Label","default":"Room"}`. Changes are sent automatically; MQTT accepts the text directly. Embedded NUL bytes are rejected.
+Changes are sent automatically; MQTT accepts the text directly. Embedded NUL bytes are rejected.
 
 ## climate
 
 ![Portal climate control](https://raw.githubusercontent.com/wiki/rkubera/ArdPortal/assets/control-climate.jpg)
+
+**Complete field JSON:**
+
+```json
+{
+  "id": "climate",
+  "type": "climate",
+  "name": "Climate",
+  "min": 10,
+  "max": 30,
+  "step": 0.5,
+  "modes": [
+    "off",
+    "heat",
+    "cool",
+    "auto"
+  ],
+  "fan_modes": [
+    "auto",
+    "low",
+    "high"
+  ],
+  "default": {
+    "temperature": 22,
+    "current_temperature": 20.5,
+    "mode": "heat",
+    "fan_mode": "auto",
+    "action": "heating"
+  }
+}
+```
 
 **Appearance:** Circular temperature dial, plus/minus, optional mode buttons and fan selector
 
@@ -91,6 +210,24 @@ commands use `_temperature`; mode uses `_mode`; fan mode uses `_fan`.
 
 ![Portal binary_sensor control](https://raw.githubusercontent.com/wiki/rkubera/ArdPortal/assets/control-binary_sensor.jpg)
 
+**Complete field JSON:**
+
+```json
+{
+  "id": "binary_sensor",
+  "type": "binary_sensor",
+  "name": "Binary sensor",
+  "default": false,
+  "readonly": true,
+  "controls": [],
+  "ha": {
+    "state_topic": "$state",
+    "payload_on": "ON",
+    "payload_off": "OFF"
+  }
+}
+```
+
 **Default / example:** `false`
 
 Boolean measurement shown as a graphical status badge. Code must use a boolean, not the string `"ON"`. HA payloads are `ON`/`OFF`; its `device_class` can describe motion, a door or another binary condition.
@@ -98,6 +235,29 @@ Boolean measurement shown as a graphical status badge. Code must use a boolean, 
 ## date
 
 ![Portal date control](https://raw.githubusercontent.com/wiki/rkubera/ArdPortal/assets/control-date.jpg)
+
+**Complete field JSON:**
+
+```json
+{
+  "id": "date",
+  "type": "date",
+  "name": "Date",
+  "default": "2000-01-01",
+  "controls": [
+    {
+      "key": "",
+      "type": "date",
+      "label": "ui_049",
+      "command": ""
+    }
+  ],
+  "ha": {
+    "state_topic": "$state",
+    "command_topic": "$command"
+  }
+}
+```
 
 **Default / example:** `"2000-01-01"`
 
@@ -107,6 +267,29 @@ Editable date input. State and MQTT payload use `YYYY-MM-DD`; calendar validity 
 
 ![Portal time control](https://raw.githubusercontent.com/wiki/rkubera/ArdPortal/assets/control-time.jpg)
 
+**Complete field JSON:**
+
+```json
+{
+  "id": "time",
+  "type": "time",
+  "name": "Time",
+  "default": "00:00:00",
+  "controls": [
+    {
+      "key": "",
+      "type": "time",
+      "label": "ui_049",
+      "command": ""
+    }
+  ],
+  "ha": {
+    "state_topic": "$state",
+    "command_topic": "$command"
+  }
+}
+```
+
 **Default / example:** `"00:00:00"`
 
 Editable time input. Stored state and MQTT payload use `HH:MM:SS`, with hours 00–23 and minutes/seconds 00–59. The portal adds seconds when the browser returns only hours and minutes.
@@ -115,6 +298,29 @@ Editable time input. Stored state and MQTT payload use `HH:MM:SS`, with hours 00
 
 ![Portal datetime control](https://raw.githubusercontent.com/wiki/rkubera/ArdPortal/assets/control-datetime.jpg)
 
+**Complete field JSON:**
+
+```json
+{
+  "id": "datetime",
+  "type": "datetime",
+  "name": "Datetime",
+  "default": "2000-01-01T00:00:00Z",
+  "controls": [
+    {
+      "key": "",
+      "type": "datetime",
+      "label": "ui_049",
+      "command": ""
+    }
+  ],
+  "ha": {
+    "state_topic": "$state",
+    "command_topic": "$command"
+  }
+}
+```
+
 **Default / example:** `"2000-01-01T00:00:00Z"`
 
 Date/time input with an ISO-style string containing a timezone: for example `2026-10-02T12:30:00Z` or `2026-10-02T14:30:00+02:00`. Fractional seconds are accepted. The browser control sends a UTC `Z` value.
@@ -122,6 +328,24 @@ Date/time input with an ISO-style string containing a timezone: for example `202
 ## device_tracker
 
 ![Portal device_tracker control](https://raw.githubusercontent.com/wiki/rkubera/ArdPortal/assets/control-device_tracker.jpg)
+
+**Complete field JSON:**
+
+```json
+{
+  "id": "device_tracker",
+  "type": "device_tracker",
+  "name": "Device tracker",
+  "default": "not_home",
+  "readonly": true,
+  "controls": [],
+  "ha": {
+    "state_topic": "$state",
+    "payload_home": "home",
+    "payload_not_home": "not_home"
+  }
+}
+```
 
 **Default / example:** `"not_home"`
 
@@ -137,13 +361,63 @@ composite-state limit. The application is responsible for operating hardware.
 
 ![Portal light control](https://raw.githubusercontent.com/wiki/rkubera/ArdPortal/assets/control-light.jpg)
 
-The control displays a power toggle, brightness slider (0–255, step 1) and a rounded
-color swatch opening the browser color picker. Its preset uses RGB and JSON MQTT
-commands. The default is:
+**Complete field JSON:**
 
 ```json
-{"state":"OFF","brightness":128,"color":{"r":255,"g":255,"b":255},"color_mode":"rgb"}
+{
+  "id": "backlight",
+  "type": "light",
+  "name": "Backlight",
+  "default": {
+    "state": "OFF",
+    "brightness": 128,
+    "color": {
+      "r": 255,
+      "g": 255,
+      "b": 255
+    },
+    "color_mode": "rgb"
+  },
+  "controls": [
+    {
+      "key": "state",
+      "type": "switch",
+      "label": "ui_111",
+      "command": "",
+      "on": "ON",
+      "off": "OFF"
+    },
+    {
+      "key": "brightness",
+      "type": "slider",
+      "label": "ui_112",
+      "command": "",
+      "min": 0,
+      "max": 255,
+      "step": 1
+    },
+    {
+      "key": "color",
+      "type": "color",
+      "label": "ui_113",
+      "command": ""
+    }
+  ],
+  "ha": {
+    "schema": "json",
+    "command_topic": "$command",
+    "state_topic": "$state",
+    "brightness": true,
+    "supported_color_modes": [
+      "rgb"
+    ]
+  }
+}
 ```
+
+The control displays a power toggle, brightness slider (0–255, step 1) and a rounded
+color swatch opening the browser color picker. Its preset uses RGB and JSON MQTT
+commands. The default state is included in the definition below.
 
 The color swatch has no visible label by default. Set optional `colorLabel` on
 the light field to display a dedicated label above it. Optional `colorLabels`
@@ -165,11 +439,74 @@ controls and application behavior.
 
 ![Portal fan control](https://raw.githubusercontent.com/wiki/rkubera/ArdPortal/assets/control-fan.jpg)
 
-The control displays power, speed (0–100%), oscillation and direction. Its default is:
+**Complete field JSON:**
 
 ```json
-{"state":"OFF","percentage":0,"oscillation":"oscillate_off","direction":"forward"}
+{
+  "id": "fan",
+  "type": "fan",
+  "name": "Fan",
+  "default": {
+    "state": "OFF",
+    "percentage": 0,
+    "oscillation": "oscillate_off",
+    "direction": "forward"
+  },
+  "controls": [
+    {
+      "key": "state",
+      "type": "switch",
+      "label": "ui_111",
+      "command": "",
+      "on": "ON",
+      "off": "OFF"
+    },
+    {
+      "key": "percentage",
+      "type": "slider",
+      "label": "ui_114",
+      "command": "percentage",
+      "min": 0,
+      "max": 100,
+      "step": 1
+    },
+    {
+      "key": "oscillation",
+      "type": "switch",
+      "label": "ui_115",
+      "command": "oscillation",
+      "on": "oscillate_on",
+      "off": "oscillate_off"
+    },
+    {
+      "key": "direction",
+      "type": "select",
+      "label": "ui_116",
+      "command": "direction",
+      "options": [
+        "forward",
+        "reverse"
+      ]
+    }
+  ],
+  "ha": {
+    "command_topic": "$command",
+    "state_topic": "$state",
+    "state_value_template": "{{ value_json.state }}",
+    "percentage_command_topic": "$command:percentage",
+    "percentage_state_topic": "$state",
+    "percentage_value_template": "{{ value_json.percentage }}",
+    "oscillation_command_topic": "$command:oscillation",
+    "oscillation_state_topic": "$state",
+    "oscillation_value_template": "{{ value_json.oscillation }}",
+    "direction_command_topic": "$command:direction",
+    "direction_state_topic": "$state",
+    "direction_value_template": "{{ value_json.direction }}"
+  }
+}
 ```
+
+The control displays power, speed (0–100%), oscillation and direction. Its default state is included in the definition below.
 
 Oscillation accepts `oscillate_on`/`oscillate_off`; direction accepts
 `forward`/`reverse`. Power uses the base command topic with `ON`/`OFF`; numeric
@@ -180,8 +517,75 @@ Changing speed does not automatically turn on the fan.
 
 ![Portal cover control](https://raw.githubusercontent.com/wiki/rkubera/ArdPortal/assets/control-cover.jpg)
 
+**Complete field JSON:**
+
+```json
+{
+  "id": "cover",
+  "type": "cover",
+  "name": "Cover",
+  "default": {
+    "state": "closed",
+    "position": 0,
+    "tilt": 0
+  },
+  "controls": [
+    {
+      "key": "",
+      "type": "action",
+      "label": "ui_117",
+      "command": "",
+      "payload": "OPEN"
+    },
+    {
+      "key": "",
+      "type": "action",
+      "label": "ui_118",
+      "command": "",
+      "payload": "CLOSE"
+    },
+    {
+      "key": "",
+      "type": "action",
+      "label": "ui_119",
+      "command": "",
+      "payload": "STOP"
+    },
+    {
+      "key": "position",
+      "type": "slider",
+      "label": "ui_120",
+      "command": "position",
+      "min": 0,
+      "max": 100,
+      "step": 1
+    },
+    {
+      "key": "tilt",
+      "type": "slider",
+      "label": "ui_121",
+      "command": "tilt",
+      "min": 0,
+      "max": 100,
+      "step": 1
+    }
+  ],
+  "ha": {
+    "command_topic": "$command",
+    "state_topic": "$state",
+    "value_template": "{{ value_json.state }}",
+    "position_topic": "$state",
+    "position_template": "{{ value_json.position }}",
+    "set_position_topic": "$command:position",
+    "tilt_command_topic": "$command:tilt",
+    "tilt_status_topic": "$state",
+    "tilt_status_template": "{{ value_json.tilt }}"
+  }
+}
+```
+
 The control provides Open, Close and Stop buttons plus position and tilt sliders,
-both 0–100 in steps of 1. Its default is
+both 0–100 in steps of 1. Its default state is
 `{"state":"closed","position":0,"tilt":0}`. Action payloads are `OPEN`, `CLOSE`
 and `STOP` on the base command topic; numeric position and tilt use `_position`
 and `_tilt`. Report `open`, `opening`, `closed`, `closing` or `stopped` to highlight
@@ -190,6 +594,50 @@ the matching button. Action acceptance alone does not change reported position.
 ## valve
 
 ![Portal valve control](https://raw.githubusercontent.com/wiki/rkubera/ArdPortal/assets/control-valve.jpg)
+
+**Complete field JSON:**
+
+```json
+{
+  "id": "valve",
+  "type": "valve",
+  "name": "Valve",
+  "default": {
+    "state": "closed",
+    "position": 0
+  },
+  "controls": [
+    {
+      "key": "",
+      "type": "action",
+      "label": "ui_117",
+      "command": "",
+      "payload": "100"
+    },
+    {
+      "key": "",
+      "type": "action",
+      "label": "ui_118",
+      "command": "",
+      "payload": "0"
+    },
+    {
+      "key": "position",
+      "type": "slider",
+      "label": "ui_120",
+      "command": "",
+      "min": 0,
+      "max": 100,
+      "step": 1
+    }
+  ],
+  "ha": {
+    "command_topic": "$command",
+    "state_topic": "$state",
+    "reports_position": true
+  }
+}
+```
 
 The control provides Open/Close buttons and a position slider (0–100, step 1).
 Its default is `{"state":"closed","position":0}`. The built-in Open and Close
@@ -202,13 +650,71 @@ Report the resulting state/position separately, for example
 
 ![Portal humidifier control](https://raw.githubusercontent.com/wiki/rkubera/ArdPortal/assets/control-humidifier.jpg)
 
-The control uses a circular humidity dial (0–100%, step 1), power toggle and
-mode selector. Its modes use rounded buttons like Climate, with the current mode also shown
-inside the dial. Its active arc uses solid dark blue while on and gray while off. Its default is:
+**Complete field JSON:**
 
 ```json
-{"state":"OFF","humidity":50,"current_humidity":null,"mode":"normal"}
+{
+  "id": "humidifier",
+  "type": "humidifier",
+  "name": "Humidifier",
+  "default": {
+    "state": "OFF",
+    "humidity": 50,
+    "current_humidity": null,
+    "mode": "normal"
+  },
+  "controls": [
+    {
+      "key": "state",
+      "type": "switch",
+      "label": "ui_111",
+      "command": "",
+      "on": "ON",
+      "off": "OFF"
+    },
+    {
+      "key": "humidity",
+      "type": "slider",
+      "label": "ui_129",
+      "command": "humidity",
+      "min": 0,
+      "max": 100,
+      "step": 1
+    },
+    {
+      "key": "mode",
+      "type": "select",
+      "label": "ui_103",
+      "command": "mode",
+      "options": [
+        "normal",
+        "eco"
+      ]
+    }
+  ],
+  "ha": {
+    "command_topic": "$command",
+    "state_topic": "$state",
+    "state_value_template": "{{ value_json.state }}",
+    "target_humidity_command_topic": "$command:humidity",
+    "target_humidity_state_topic": "$state",
+    "target_humidity_state_template": "{{ value_json.humidity }}",
+    "current_humidity_topic": "$state",
+    "current_humidity_template": "{{ value_json.current_humidity | default('', true) }}",
+    "mode_command_topic": "$command:mode",
+    "mode_state_topic": "$state",
+    "mode_state_template": "{{ value_json.mode }}",
+    "modes": [
+      "normal",
+      "eco"
+    ]
+  }
+}
 ```
+
+The control uses a circular humidity dial (0–100%, step 1), power toggle and
+mode selector. Its modes use rounded buttons like Climate, with the current mode also shown
+inside the dial. Its active arc uses solid dark blue while on and gray while off. Its default state is included in the definition below.
 
 The preset modes are `normal` and `eco`. Power uses base-topic `ON`/`OFF`, target
 humidity uses `_humidity`, and mode uses `_mode`. Publish a complete value from
@@ -219,6 +725,67 @@ top-level climate `modes`/`fan_modes` do not configure this descriptor.
 ## water_heater
 
 ![Portal water_heater control](https://raw.githubusercontent.com/wiki/rkubera/ArdPortal/assets/control-water_heater.jpg)
+
+**Complete field JSON:**
+
+```json
+{
+  "id": "water_heater",
+  "type": "water_heater",
+  "name": "Water heater",
+  "default": {
+    "temperature": 50,
+    "current_temperature": null,
+    "mode": "off"
+  },
+  "controls": [
+    {
+      "key": "temperature",
+      "type": "slider",
+      "label": "ui_101",
+      "command": "temperature",
+      "min": 30,
+      "max": 80,
+      "step": 1
+    },
+    {
+      "key": "mode",
+      "type": "select",
+      "label": "ui_103",
+      "command": "mode",
+      "options": [
+        "off",
+        "eco",
+        "electric",
+        "performance",
+        "heat_pump",
+        "high_demand"
+      ]
+    }
+  ],
+  "ha": {
+    "temperature_command_topic": "$command:temperature",
+    "temperature_state_topic": "$state",
+    "temperature_state_template": "{{ value_json.temperature }}",
+    "current_temperature_topic": "$state",
+    "current_temperature_template": "{{ value_json.current_temperature | default('', true) }}",
+    "mode_command_topic": "$command:mode",
+    "mode_state_topic": "$state",
+    "mode_state_template": "{{ value_json.mode }}",
+    "modes": [
+      "off",
+      "eco",
+      "electric",
+      "performance",
+      "heat_pump",
+      "high_demand"
+    ],
+    "min_temp": 30,
+    "max_temp": 80,
+    "temperature_unit": "C"
+  }
+}
+```
 
 The control uses a temperature dial (30–80 °C, step 1) and mode selector.
 Its mode selector uses rounded buttons like Climate, and the current mode appears
@@ -244,11 +811,74 @@ widgets display reported values and settings, not a thermostat algorithm.
 
 ![Portal siren control](https://raw.githubusercontent.com/wiki/rkubera/ArdPortal/assets/control-siren.jpg)
 
-The control provides power, tone, duration and volume controls. Its default is:
+**Complete field JSON:**
 
 ```json
-{"state":"OFF","tone":"alarm","duration":10,"volume_level":0.5}
+{
+  "id": "siren",
+  "type": "siren",
+  "name": "Siren",
+  "default": {
+    "state": "OFF",
+    "tone": "alarm",
+    "duration": 10,
+    "volume_level": 0.5
+  },
+  "controls": [
+    {
+      "key": "state",
+      "type": "switch",
+      "label": "ui_111",
+      "command": "",
+      "on": "ON",
+      "off": "OFF"
+    },
+    {
+      "key": "tone",
+      "type": "select",
+      "label": "ui_130",
+      "command": "",
+      "options": [
+        "alarm",
+        "bell"
+      ]
+    },
+    {
+      "key": "duration",
+      "type": "slider",
+      "label": "ui_131",
+      "command": "",
+      "min": 1,
+      "max": 300,
+      "step": 1
+    },
+    {
+      "key": "volume_level",
+      "type": "slider",
+      "label": "ui_132",
+      "command": "",
+      "min": 0,
+      "max": 1,
+      "step": 0.1
+    }
+  ],
+  "ha": {
+    "command_topic": "$command",
+    "state_topic": "$state",
+    "available_tones": [
+      "alarm",
+      "bell"
+    ],
+    "support_duration": true,
+    "support_volume_set": true,
+    "support_turn_on": true,
+    "support_turn_off": true,
+    "support_tones": true
+  }
+}
 ```
+
+The control provides power, tone, duration and volume controls. Its default state is included in the definition below.
 
 Tones are `alarm`/`bell`; duration is 1–300 seconds in steps of 1; volume is 0–1
 in steps of 0.1. Commands use JSON on the base topic, for example
@@ -260,6 +890,47 @@ stop a physical siren after `duration`; implement that behavior in the applicati
 
 ![Portal lock control](https://raw.githubusercontent.com/wiki/rkubera/ArdPortal/assets/control-lock.jpg)
 
+**Complete field JSON:**
+
+```json
+{
+  "id": "lock",
+  "type": "lock",
+  "name": "Lock",
+  "default": "LOCKED",
+  "controls": [
+    {
+      "key": "",
+      "type": "action",
+      "label": "ui_122",
+      "command": "",
+      "payload": "LOCK"
+    },
+    {
+      "key": "",
+      "type": "action",
+      "label": "ui_123",
+      "command": "",
+      "payload": "UNLOCK"
+    },
+    {
+      "key": "",
+      "type": "action",
+      "label": "ui_117",
+      "command": "",
+      "payload": "OPEN"
+    }
+  ],
+  "ha": {
+    "command_topic": "$command",
+    "state_topic": "$state",
+    "payload_lock": "LOCK",
+    "payload_unlock": "UNLOCK",
+    "payload_open": "OPEN"
+  }
+}
+```
+
 The control provides Lock, Unlock and Open buttons. Default reported state is
 `"LOCKED"`; action payloads are `LOCK`, `UNLOCK` and `OPEN` on the base topic.
 Report `LOCKED`, `LOCKING`, `UNLOCKED`, `UNLOCKING` or `OPEN` as appropriate.
@@ -269,6 +940,61 @@ button highlighting follows reported state, not merely the click.
 ## alarm_control_panel
 
 ![Portal alarm_control_panel control](https://raw.githubusercontent.com/wiki/rkubera/ArdPortal/assets/control-alarm_control_panel.jpg)
+
+**Complete field JSON:**
+
+```json
+{
+  "id": "alarm_control_panel",
+  "type": "alarm_control_panel",
+  "name": "Alarm control panel",
+  "default": "disarmed",
+  "controls": [
+    {
+      "key": "",
+      "type": "action",
+      "label": "ui_124",
+      "command": "",
+      "payload": "ARM_HOME"
+    },
+    {
+      "key": "",
+      "type": "action",
+      "label": "ui_125",
+      "command": "",
+      "payload": "ARM_AWAY"
+    },
+    {
+      "key": "",
+      "type": "action",
+      "label": "ui_126",
+      "command": "",
+      "payload": "ARM_NIGHT"
+    },
+    {
+      "key": "",
+      "type": "action",
+      "label": "ui_127",
+      "command": "",
+      "payload": "DISARM"
+    },
+    {
+      "key": "",
+      "type": "action",
+      "label": "ui_128",
+      "command": "",
+      "payload": "TRIGGER"
+    }
+  ],
+  "ha": {
+    "command_topic": "$command",
+    "state_topic": "$state",
+    "code_arm_required": false,
+    "code_disarm_required": false,
+    "code_trigger_required": false
+  }
+}
+```
 
 The control provides Arm home, Arm away, Arm night, Disarm and Trigger
 buttons. Its default state is `"disarmed"`; commands are `ARM_HOME`, `ARM_AWAY`,
@@ -283,8 +1009,105 @@ reported state.
 
 ![Portal vacuum control](https://raw.githubusercontent.com/wiki/rkubera/ArdPortal/assets/control-vacuum.jpg)
 
+**Complete field JSON:**
+
+```json
+{
+  "id": "vacuum",
+  "type": "vacuum",
+  "name": "Vacuum",
+  "default": {
+    "state": "docked",
+    "fan_speed": "normal"
+  },
+  "controls": [
+    {
+      "key": "",
+      "type": "action",
+      "label": "ui_133",
+      "command": "",
+      "payload": "start"
+    },
+    {
+      "key": "",
+      "type": "action",
+      "label": "ui_119",
+      "command": "",
+      "payload": "stop"
+    },
+    {
+      "key": "",
+      "type": "action",
+      "label": "ui_134",
+      "command": "",
+      "payload": "pause"
+    },
+    {
+      "key": "",
+      "type": "action",
+      "label": "ui_135",
+      "command": "",
+      "payload": "return_to_base"
+    },
+    {
+      "key": "",
+      "type": "action",
+      "label": "ui_136",
+      "command": "",
+      "payload": "locate"
+    },
+    {
+      "key": "",
+      "type": "action",
+      "label": "ui_137",
+      "command": "",
+      "payload": "clean_spot"
+    },
+    {
+      "key": "fan_speed",
+      "type": "select",
+      "label": "ui_104",
+      "command": "fan",
+      "options": [
+        "quiet",
+        "normal",
+        "turbo"
+      ]
+    },
+    {
+      "key": "",
+      "type": "action_json",
+      "label": "ui_138",
+      "command": "custom"
+    }
+  ],
+  "ha": {
+    "command_topic": "$command",
+    "state_topic": "$state",
+    "supported_features": [
+      "start",
+      "stop",
+      "pause",
+      "return_home",
+      "status",
+      "locate",
+      "clean_spot",
+      "fan_speed",
+      "send_command"
+    ],
+    "set_fan_speed_topic": "$command:fan",
+    "fan_speed_list": [
+      "quiet",
+      "normal",
+      "turbo"
+    ],
+    "send_command_topic": "$command:custom"
+  }
+}
+```
+
 The control provides Clean, Stop, Pause, Return to base, Locate and Clean spot
-buttons, a fan-speed selector, and a JSON custom-command input. Its default is
+buttons, a fan-speed selector, and a JSON custom-command input. Its default state is
 `{"state":"docked","fan_speed":"normal"}`. Base-topic action payloads are
 `start`, `stop`, `pause`, `return_to_base`, `locate` and `clean_spot`.
 Fan speed accepts `quiet`, `normal` or `turbo` on `_fan`; custom JSON uses `_custom`.
@@ -300,6 +1123,46 @@ callback reports both operating state and the selected action. Raw state text is
 
 ![Portal lawn_mower control](https://raw.githubusercontent.com/wiki/rkubera/ArdPortal/assets/control-lawn_mower.jpg)
 
+**Complete field JSON:**
+
+```json
+{
+  "id": "lawn_mower",
+  "type": "lawn_mower",
+  "name": "Lawn mower",
+  "default": "docked",
+  "controls": [
+    {
+      "key": "",
+      "type": "action",
+      "label": "ui_139",
+      "command": "start",
+      "payload": "START"
+    },
+    {
+      "key": "",
+      "type": "action",
+      "label": "ui_134",
+      "command": "pause",
+      "payload": "PAUSE"
+    },
+    {
+      "key": "",
+      "type": "action",
+      "label": "ui_135",
+      "command": "dock",
+      "payload": "DOCK"
+    }
+  ],
+  "ha": {
+    "activity_state_topic": "$state",
+    "start_mowing_command_topic": "$command:start",
+    "pause_command_topic": "$command:pause",
+    "dock_command_topic": "$command:dock"
+  }
+}
+```
+
 The control provides Start mowing, Pause and Return to base buttons. Default
 state is `"docked"`; command suffix/payload pairs are `_start`/`START`,
 `_pause`/`PAUSE` and `_dock`/`DOCK`. Report `mowing`, `paused`, `returning` or
@@ -310,8 +1173,37 @@ navigation and safety interlocks belong to the application.
 
 ![Portal update control](https://raw.githubusercontent.com/wiki/rkubera/ArdPortal/assets/control-update.jpg)
 
+**Complete field JSON:**
+
+```json
+{
+  "id": "update",
+  "type": "update",
+  "name": "Update",
+  "default": {
+    "installed_version": "0.0.0",
+    "latest_version": "0.0.0",
+    "in_progress": false
+  },
+  "controls": [
+    {
+      "key": "",
+      "type": "action",
+      "label": "ui_140",
+      "command": "",
+      "payload": "INSTALL"
+    }
+  ],
+  "ha": {
+    "state_topic": "$state",
+    "command_topic": "$command",
+    "payload_install": "INSTALL"
+  }
+}
+```
+
 The control carries installed/latest firmware versions and an installation action. The portal preset displays the Install button; version metadata is used by the HA update entity.
-Its default is
+Its default state is
 `{"installed_version":"0.0.0","latest_version":"0.0.0","in_progress":false}`.
 The Install button sends `INSTALL` on the base command topic and invokes
 `onAppConfigCommand`. This entity does not automatically fetch firmware or invoke the
@@ -330,6 +1222,30 @@ All use the base command topic.
 
 ![Portal button control](https://raw.githubusercontent.com/wiki/rkubera/ArdPortal/assets/control-button.jpg)
 
+**Complete field JSON:**
+
+```json
+{
+  "id": "button",
+  "type": "button",
+  "name": "Button",
+  "default": null,
+  "controls": [
+    {
+      "key": "",
+      "type": "action",
+      "label": "ui_107",
+      "command": "",
+      "payload": "PRESS"
+    }
+  ],
+  "ha": {
+    "command_topic": "$command",
+    "payload_press": "PRESS"
+  }
+}
+```
+
 **Appearance:** Action button
 
 **Value:** Literal string `PRESS`; perform a short operation, such as queuing a calibration.
@@ -337,6 +1253,30 @@ All use the base command topic.
 ## scene
 
 ![Portal scene control](https://raw.githubusercontent.com/wiki/rkubera/ArdPortal/assets/control-scene.jpg)
+
+**Complete field JSON:**
+
+```json
+{
+  "id": "scene",
+  "type": "scene",
+  "name": "Scene",
+  "default": null,
+  "controls": [
+    {
+      "key": "",
+      "type": "action",
+      "label": "ui_108",
+      "command": "",
+      "payload": "ON"
+    }
+  ],
+  "ha": {
+    "command_topic": "$command",
+    "payload_on": "ON"
+  }
+}
+```
 
 **Appearance:** Gray rounded button with the scene name
 
@@ -346,6 +1286,28 @@ All use the base command topic.
 
 ![Portal notify control](https://raw.githubusercontent.com/wiki/rkubera/ArdPortal/assets/control-notify.jpg)
 
+**Complete field JSON:**
+
+```json
+{
+  "id": "notify",
+  "type": "notify",
+  "name": "Notify",
+  "default": null,
+  "controls": [
+    {
+      "key": "",
+      "type": "action_text",
+      "label": "ui_109",
+      "command": ""
+    }
+  ],
+  "ha": {
+    "command_topic": "$command"
+  }
+}
+```
+
 **Appearance:** Text input and Send button
 
 **Value:** String notification text, up to 512 bytes; the application delivers or processes it.
@@ -353,6 +1315,29 @@ All use the base command topic.
 ## infrared
 
 ![Portal infrared control](https://raw.githubusercontent.com/wiki/rkubera/ArdPortal/assets/control-infrared.jpg)
+
+**Complete field JSON:**
+
+```json
+{
+  "id": "infrared",
+  "type": "infrared",
+  "name": "Infrared",
+  "default": null,
+  "controls": [
+    {
+      "key": "",
+      "type": "action_json",
+      "label": "ui_110",
+      "command": ""
+    }
+  ],
+  "ha": {
+    "schema": "emitter",
+    "command_topic": "$command"
+  }
+}
+```
 
 **Appearance:** JSON input and Send button
 
@@ -381,6 +1366,29 @@ connected, and are not replayed on reconnect or during periodic refresh.
 
 ![Portal event control](https://raw.githubusercontent.com/wiki/rkubera/ArdPortal/assets/control-event.jpg)
 
+**Complete field JSON:**
+
+```json
+{
+  "id": "event",
+  "type": "event",
+  "name": "Event",
+  "default": {
+    "event_type": "press"
+  },
+  "readonly": true,
+  "controls": [],
+  "ha": {
+    "state_topic": "$state",
+    "event_types": [
+      "press",
+      "double_press",
+      "long_press"
+    ]
+  }
+}
+```
+
 **Default / example:** `{"event_type":"press"}`; preset types `press`, `double_press`, `long_press`
 
 Publish an object whose `event_type` belongs to `ha.event_types`. Additional event data may be included. See the C++ publication example below.
@@ -389,6 +1397,26 @@ Publish an object whose `event_type` belongs to `ha.event_types`. Additional eve
 
 ![Portal device_trigger control](https://raw.githubusercontent.com/wiki/rkubera/ArdPortal/assets/control-device_trigger.jpg)
 
+**Complete field JSON:**
+
+```json
+{
+  "id": "device_trigger",
+  "type": "device_trigger",
+  "name": "Device trigger",
+  "default": "PRESS",
+  "readonly": true,
+  "controls": [],
+  "ha": {
+    "automation_type": "trigger",
+    "topic": "$state",
+    "type": "button_short_press",
+    "subtype": "button_1",
+    "payload": "PRESS"
+  }
+}
+```
+
 **Default / example:** `"PRESS"`
 
 Creates HA MQTT `device_automation` discovery with `automation_type: "trigger"`, preset type `button_short_press`, subtype `button_1` and payload `PRESS`. Override these in `ha` to describe your trigger; emit the configured payload string.
@@ -396,6 +1424,22 @@ Creates HA MQTT `device_automation` discovery with `automation_type: "trigger"`,
 ## tag
 
 ![Portal tag control](https://raw.githubusercontent.com/wiki/rkubera/ArdPortal/assets/control-tag.jpg)
+
+**Complete field JSON:**
+
+```json
+{
+  "id": "tag",
+  "type": "tag",
+  "name": "Tag",
+  "default": "",
+  "readonly": true,
+  "controls": [],
+  "ha": {
+    "topic": "$state"
+  }
+}
+```
 
 **Default / example:** `""`; example `"tag-123"`
 
