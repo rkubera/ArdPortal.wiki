@@ -2,34 +2,6 @@
 
 [Documentation home](https://github.com/rkubera/ArdPortal/wiki/Home) · [All topics](https://github.com/rkubera/ArdPortal/wiki/Home#start-here) · [Source](https://github.com/rkubera/ArdPortal)
 
-## Control catalogue
-
-Control types can be **enabled or disabled at compile time with defines**. `ARDPORTAL_ENABLE_CONTROLS` selects the default for optional types; an individual flag such as `ARDPORTAL_ENABLE_CONTROL_LIGHT` overrides that type. See [Defines → Optional field types](https://github.com/rkubera/ArdPortal/wiki/Defines#optional-field-types) for every flag and its default. Set the flags before `#include <ArdPortal.h>` in the main sketch, then rebuild/upload the firmware. Dynamic portal pages also require `ARDPORTAL_ENABLE_DYNAMIC_PAGES`.
-
-There are **30 field types**, presented in one catalogue below. Each screenshot shows the actual library portal renderer with illustrative sample values, captured in a local browser preview. These are portal screenshots, not Home Assistant cards or evidence of connected hardware.
-The examples below describe the built-in presets shipped with this library,
-not every capability that Home Assistant may support. Register a field with its
-`id`, `type` and `name`; add only the options you need. Field IDs are stable
-application keys, not C++ variable declarations.
-
-Every linked control page includes **minimal JSON** and **full JSON**, both ready to copy into a page's `fields` array. Minimal JSON contains only the properties needed to register the field. Full JSON makes the example configuration explicit, including defaults and the built-in `controls` and `ha` settings where applicable; it is not a requirement to supply every optional property. The property table on each control page identifies what can be omitted. `$state`, `$command` and `$command:<suffix>` are topic placeholders expanded by the library. Internal normalization properties are not needed in your JSON.
-
-A page containing one or more of these objects has this structure:
-
-```json
-{
-  "id": "settings",
-  "name": "Settings",
-  "order": 10,
-  "fields": [
-    {"id": "enabled", "type": "switch", "name": "Enabled", "default": false}
-  ]
-}
-```
-
-Each field ID must be unique across registered pages. See [Dynamic pages](https://github.com/rkubera/ArdPortal/wiki/Dynamic-Pages) for page registration.
-
-
 ## Choose a control
 
 | Control | Portal widget |
@@ -64,6 +36,35 @@ Each field ID must be unique across registered pages. See [Dynamic pages](https:
 | [lawn_mower](https://github.com/rkubera/ArdPortal/wiki/Control-lawn_mower) | Mower actions |
 | [water_heater](https://github.com/rkubera/ArdPortal/wiki/Control-water_heater) | Water temperature and modes |
 | [update](https://github.com/rkubera/ArdPortal/wiki/Control-update) | Firmware installation action |
+
+
+## Control catalogue
+
+Control types can be **enabled or disabled at compile time with defines**. `ARDPORTAL_ENABLE_CONTROLS` selects the default for optional types; an individual flag such as `ARDPORTAL_ENABLE_CONTROL_LIGHT` overrides that type. See [Defines → Optional field types](https://github.com/rkubera/ArdPortal/wiki/Defines#optional-field-types) for every flag and its default. Set the flags before `#include <ArdPortal.h>` in the main sketch, then rebuild/upload the firmware. Dynamic portal pages also require `ARDPORTAL_ENABLE_DYNAMIC_PAGES`.
+
+There are **30 field types**, presented in one catalogue below. Each screenshot shows the actual library portal renderer with illustrative sample values, captured in a local browser preview. These are portal screenshots, not Home Assistant cards or evidence of connected hardware.
+The examples below describe the built-in presets shipped with this library,
+not every capability that Home Assistant may support. Register a field with its
+`id`, `type` and `name`; add only the options you need. Field IDs are stable
+application keys, not C++ variable declarations.
+
+Every linked control page includes **minimal JSON** and **full JSON**, both ready to copy into a page's `fields` array. Minimal JSON contains only the properties needed to register the field. Full JSON makes the example configuration explicit, including defaults and the built-in `controls` and `ha` settings where applicable; it is not a requirement to supply every optional property. The property table on each control page identifies what can be omitted. `$state`, `$command` and `$command:<suffix>` are topic placeholders expanded by the library. Internal normalization properties are not needed in your JSON.
+
+A page containing one or more of these objects has this structure:
+
+```json
+{
+  "id": "settings",
+  "name": "Settings",
+  "order": 10,
+  "fields": [
+    {"id": "enabled", "type": "switch", "name": "Enabled", "default": false}
+  ]
+}
+```
+
+Each field ID must be unique across registered pages. See [Dynamic pages](https://github.com/rkubera/ArdPortal/wiki/Dynamic-Pages) for page registration.
+
 
 ## Required and optional properties
 
@@ -261,4 +262,3 @@ and brightness, so HA can show its native light color picker. It is not a
 standalone HA `color` entity. A switch's `mdi:toggle-switch` icon does not change
 HA's assumed-state behavior: an explicit `ha.optimistic:true` can still make HA
 show two action buttons instead of one state toggle.
-

@@ -11,8 +11,7 @@
 - [Dependent fields and pages](https://github.com/rkubera/ArdPortal/wiki/Dependent-Fields)
 - [All controls](https://github.com/rkubera/ArdPortal/wiki/Controls)
 
-<details>
-<summary>Individual controls</summary>
+### Individual controls
 
 - [slider](https://github.com/rkubera/ArdPortal/wiki/Control-slider)
 - [text](https://github.com/rkubera/ArdPortal/wiki/Control-text)
@@ -45,7 +44,6 @@
 - [water_heater](https://github.com/rkubera/ArdPortal/wiki/Control-water_heater)
 - [update](https://github.com/rkubera/ArdPortal/wiki/Control-update)
 
-</details>
 
 - [Home Assistant integration](https://github.com/rkubera/ArdPortal/wiki/Home-Assistant)
 - [MQTT message construction](https://github.com/rkubera/ArdPortal/wiki/MQTT-Messages)
