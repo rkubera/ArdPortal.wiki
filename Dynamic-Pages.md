@@ -4,18 +4,9 @@
 
 ## Dynamic portal pages and Home Assistant
 
-Queue JSON definitions with `startAppConfigPageRegistration(definition)` before `begin()`, or
-later from the Arduino task. Call `loop()` to complete registration and queue
-subsequent pages from `onAppConfigPageRegistrationFinished()`. Register definitions on
-every boot. The portal embeds only page menu metadata and fetches the active definition through `/api/pages?page=<id>`. Definition and selected-page state responses are generated cooperatively, one field per `loop()`, and transmitted in chunks of at most 256 bytes. They do not build a whole-page JSON tree or a whole response in RAM. Defaults and visibility use indexed field slices; memory is bounded by the page header and largest individual field/value, which must still fit in RAM. Selected-page state responses use HTTP connection-close framing because their length can change with current values. Static `PROGMEM`
-definitions passed through `FPSTR()` remain in flash; only a compact index stays
-in RAM. String definitions retain their JSON text in RAM. Individual fields are parsed on
-demand and released after use. Pages larger than 32 KiB use the same
-cooperative registration and HTTP streaming; 32-bit field offsets support sources
-beyond 64 KiB. Use `PROGMEM` for large definitions to avoid retaining their source
-text in RAM. The 4096-node page limit and individual-field JSON/memory limits remain. Application values use the existing journaled
-configuration storage.
-See the included dynamic-page examples for registration patterns.
+Register JSON page definitions with `startAppConfigPageRegistration(definition)`. Register them on every boot and call `portal.loop()` regularly. Queue another page after `onAppConfigPageRegistrationFinished()` reports completion. See the [Portal API](https://github.com/rkubera/ArdPortal/wiki/Portal-API) for the registration lifecycle and callbacks.
+
+Use static `PROGMEM` definitions with `FPSTR()` to keep page source text in flash. The portal loads the active page and automatically adds newly registered pages to its navigation. Application values use the integrated configuration storage.
 
 The shared page/entity definition budget defaults to 256 KiB and can be overridden
 in bytes before
@@ -56,14 +47,14 @@ in RAM. For fixed schemas, prefer the direct `FPSTR(PROGMEM_ARRAY)` overload.
 | `names` | Optional | Language-code-to-title object, e.g. `{"en":"Settings","de":"Einstellungen"}`. No separate `default` language key is needed; use `name`. |
 | `order` | Required integer | Position among dynamic links; does not reorder built-in pages. |
 | `fields` | Required nonempty array | Field definitions; field IDs are globally unique, not page-local. |
-| `visibleWhen` | Optional | A dependency rule applying to the menu link, content, all fields and HA entities. See the cascade example below. |
+| `visibleWhen` | Optional | A dependency rule applying to the menu link, content, all fields and HA entities. See [Dependent fields and pages](https://github.com/rkubera/ArdPortal/wiki/Dependent-Fields). |
 
 | Field property | Applies to | Meaning |
 | --- | --- | --- |
 | `id`, `type`, `name`, `names` | All fields | Identifier, enabled control type, default/localized title. Titles follow the page rules. |
 | `default` | All fields | Initial JSON value; must satisfy type/range/schema rules. Missing values use the control's default, not automatically an empty string for every type. |
 | `persist` | Basic and descriptor-based fields | `false` keeps Portal/MQTT/API setting changes in RAM; state setters are always RAM-only. Omission uses the field preset/default policy. |
-| `visibleWhen` | All fields | A field's own condition, combined with its page condition and upstream visibility. |
+| `visibleWhen` | All fields | A field's own condition, combined with its page condition and upstream visibility. See [Dependent fields and pages](https://github.com/rkubera/ArdPortal/wiki/Dependent-Fields). |
 | `icon` | HA entities | Optional `mdi:...` override (5–80 bytes); omitted uses the switch preset icon or HA defaults for other types. |
 | `ha` | HA entities | Discovery overrides; identity/name/device/availability remain managed by the library. Ignored by HA when HA is disabled. |
 | `unit_of_measurement`, `device_class`, `state_class`, `entity_category` | Compatible HA entities | Measurement/classification metadata copied into discovery; choose values supported by the target HA component. |
@@ -209,89 +200,6 @@ to 32 bytes); update these reported values from code.
 The library exposes controls and values; the application operates the actual
 heater, cooler and fan.
 
-### Cooperative registration of large pages
-
-`startAppConfigPageRegistration()` uses the same public lifecycle for all page sizes.
-`true` means the job was accepted; state is `Pending`, and the page is not yet
-registered. Validation success/failure is always delivered exactly once through
-`onAppConfigPageRegistrationFinished(bool)` from `portal.loop()`, after the start
-method returns. `false` means immediate rejection (input/busy/features/resources);
-no completion callback is issued for a job that was not accepted.
-
-Definitions up to 2048 bytes with at most 8 fields are completely validated and
-registered in one loop pass. Larger definitions/field counts use the cooperative
-work budget across passes. Both modes use the same schema, limits, diagnostics,
-atomic commit and callback contract. Install the callback before registering,
-call `portal.begin()` and keep calling `portal.loop()` to advance pending jobs.
-
-```cpp
-portal.onAppConfigPageRegistrationFinished([](bool success) {
-  if (success) {
-    // The page and its fields are now registered. Restore application hardware
-    // only once portalAndAppConfigReady() is also true.
-    Serial.println("Page registered");
-  } else {
-    const auto& error = portal.appConfigRegistrationError();
-    Serial.printf("%s: %s: %s\n", error.stage, error.fieldId.c_str(),
-                  error.reason.c_str());
-  }
-  // This callback may queue the next page with startAppConfigPageRegistration().
-});
-if (!portal.startAppConfigPageRegistration(FPSTR(PAGE_DEFINITION))) {
-  Serial.println(portal.appConfigRegistrationError().reason);
-}
-portal.begin();
-```
-
-`appConfigPageRegistrationState()` returns `Idle`, `Pending`, `Succeeded` or
-`Failed` from `ArdPortal::AppConfigPageRegistrationState`.
-`appConfigPageRegistrationBusy()` reports a pending job.
-`appConfigPageRegistrationProcessedFields()` and
-`appConfigPageRegistrationTotalFields()` report index-building progress; the total
-becomes available after the initial scan. Discovery is checked while building
-the index; dependency and command-collision checks can remain after the field
-count reaches its total.
-
-For larger pages, each loop runs up to 16 registration units within a cooperative
-2 ms budget, after servicing HTTP, MQTT and HA. Tune
-`Options::appConfigRegistrationMaxOperationsPerLoop` and
-`Options::appConfigRegistrationWorkBudgetMs` (both nonzero) when necessary.
-Scanning consumes at most 1024 source bytes per unit. The first pass scans the
-structure, counts fields and parses the header; the index pass parses/validates
-each field once and checks its Discovery payload. Only fields with dependencies
-or generated command names need an additional read. Existing command owners are
-read only when a new ID could collide with their generated topic suffixes; other
-registered definitions are not reparsed. No whole-page DOM or whole PROGMEM
-source copy is created.
-
-The time budget is checked between units; parsing/normalizing one unusually large
-field/header value cannot be interrupted. Small pages finish in one loop pass
-and are not constrained by the cooperative time budget.
-
-Only one job can be pending. Other page/entity registrations are rejected with a
-`busy` error until it finishes. Queue successive pages from the completion
-callback; it runs after staging allocations are released. Callbacks run once for
-accepted jobs, including validation failures, not for immediate input/busy/feature rejection.
-Any page queued from inside a completion callback starts work in a later loop pass,
-avoiding recursive callbacks and processing another job in the same batch. Page
-registration requires dynamic AppConfig support and does not advance during OTA
-or a pending restart. The `const String&` overload owns a copy of the input. The `String&&` overload
-takes ownership on acceptance without copying the source buffer; PROGMEM sources
-must remain immutable and alive for the portal lifetime.
-
-A staged page is invisible to HTTP, MQTT and HA until final commit. Failure frees
-it without changing registered pages, field indices or Discovery. Field references
-may point forward within the same page or to already registered fields, not to
-pages still waiting to be queued. Startup configuration loading and page
-registration complete independently: check both before reading/applying newly
-registered field defaults. An open portal detects new pages through its regular status refresh and fetches
-only the lightweight menu catalog (`/api/page-catalog`). New menu entries appear
-without reloading or rebuilding existing controls; only a newly active page
-definition is fetched. All page sizes finish through `loop()`. Sketches should use
-the completion callback to queue each next page, or wait until the pending job
-finishes before submitting another. See `examples/DynamicPages/DynamicPages.ino`
-for a pattern that supports both modes.
-
 ### Page registration diagnostics
 
 `startAppConfigPageRegistration()` returns `false` only when the job cannot be accepted. Inspect the
@@ -326,8 +234,6 @@ restart Discovery.
 ### Flash page definitions and MQTT identity
 
 The existing `startAppConfigPageRegistration(const __FlashStringHelper*)` overload keeps the page source in flash for the portal lifetime. HA topic overrides may contain `$device`, for example `"state_topic":"stat/$device/temperature"`. Only `ha.topic` and HA properties ending in `_topic` expand this token, using the current normalized MQTT device name. Names, payloads and Jinja templates are unchanged. Identity changes are resolved when a field is read; field IDs and HA unique IDs are unchanged.
-
-Dynamic page definition responses are framed by connection close, without Content-Length. Clients must consume the body until EOF. Memory admission checks the largest field working set before committing HTTP success, and temporary fragment failures preserve cursors for cooperative retry. The existing inactivity deadline still bounds stalled responses.
 
 For conditional pages and fields, see [Dependent fields](https://github.com/rkubera/ArdPortal/wiki/Dependent-Fields).
 For field values and composite schemas, see [Controls](https://github.com/rkubera/ArdPortal/wiki/Controls).
