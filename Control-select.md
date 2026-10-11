@@ -68,9 +68,9 @@ Each option accepts optional `names`. HA displays labels; discovery templates ma
 
 These examples use the field ID from the JSON above and an existing `ArdPortal portal`. Run them after page registration has finished and `portal.portalAndAppConfigReady()` is true. Call `portal.loop()` frequently. Register callbacks once in `setup()`; do not repeat setters on every loop iteration.
 
-### Save the setting to ArdFS
+### Set the value with automatic ArdFS persistence
 
-Set **`"persist": true`** on this field in its page JSON. It is optional for editable fields whose preset already persists settings, but required to override a RAM-only preset such as a sensor. The setter schedules an asynchronous AppConfig save through the portal's integrated ArdFS storage; no separate filesystem object is needed.
+Set **`"persist": true`** on this field in its page JSON. It is optional for editable fields whose preset already persists settings, but required to override a RAM-only preset such as a sensor. Calling `setAppConfigValue()` sets the control value and ArdPortal automatically saves AppConfig through its integrated ArdFS storage. Do not create an ArdFS object or call a separate write/flush method. The automatic save is coalesced and advanced by subsequent `portal.loop()` calls.
 
 ```cpp
 // Use this path when the value is a setting that should survive restart.
@@ -78,8 +78,6 @@ ArdJSON::JSONVar next = "eco";
 if (!next.isValid() || !portal.setAppConfigValue("profile", next)) {
   Serial.println("Setting rejected or storage temporarily unavailable");
 }
-// Optional: bypass debounce. Completion still requires later loop() calls.
-portal.flushPortalAndAppConfig();
 ```
 
 `true` from the setter means acceptance, not a completed flash write. Configure this callback once to observe the result:

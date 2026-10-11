@@ -75,27 +75,8 @@ portal.onAppConfigCommand([](const String& field, const String& command,
 
 Portal and MQTT actions reach this callback. The action payload is available as `value`; `getAppConfigValue("notify")` returns the field's null state, not a command history. Keep a separate application variable if the last action needs to remain available in RAM.
 
-### Save associated application data to ArdFS
+### Automatic persistence
 
-Use a separate AppConfig key for metadata, such as the last processed action/event, not the transient field ID:
-
-```cpp
-// Persistent application metadata; this does not execute or emit the action.
-if (!portal.setAppConfigValue("notify_last_record", "processed")) {
-  Serial.println("Metadata save rejected");
-}
-portal.flushPortalAndAppConfig(); // Optional; service completion through loop().
-const ArdJSON::JSONVar saved = portal.getAppConfigValue("notify_last_record");
-if (saved.isValid()) Serial.println(ArdJSON::JSON.stringify(saved));
-```
-
-Register `onPortalAndAppConfigSaved()` once to observe the asynchronous ArdFS result. For RAM-only metadata, use an application variable instead of a storage setter:
-
-```cpp
-// Application-owned RAM; lost on restart and not published automatically.
-static String lastRecord;
-lastRecord = "processed";
-Serial.println(lastRecord);
-```
+This control has no persistent setting value: actions and events are transient. Do not save its command as a setting or replay it after restart. Automatic ArdFS persistence applies to persistent setting controls through `setAppConfigValue()`, not to this action/event field. No separate storage key or manual ArdFS write is needed for using this control.
 
 [Back to control catalogue](https://github.com/rkubera/ArdPortal/wiki/Controls)

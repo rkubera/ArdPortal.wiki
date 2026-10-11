@@ -84,27 +84,8 @@ if (current.isValid()) Serial.println(ArdJSON::JSON.stringify(current));
 
 An accepted event updates local RAM and, with MQTT enabled, queues a nonretained message. It does not write ArdFS. With MQTT enabled, a disconnected broker or full queue returns `false`; the occurrence is not stored for replay. Without MQTT, supported events update local RAM only.
 
-### Save associated application data to ArdFS
+### Automatic persistence
 
-Use a separate AppConfig key for metadata, such as the last processed action/event, not the transient field ID:
-
-```cpp
-// Persistent application metadata; this does not execute or emit the action.
-if (!portal.setAppConfigValue("event_last_record", "processed")) {
-  Serial.println("Metadata save rejected");
-}
-portal.flushPortalAndAppConfig(); // Optional; service completion through loop().
-const ArdJSON::JSONVar saved = portal.getAppConfigValue("event_last_record");
-if (saved.isValid()) Serial.println(ArdJSON::JSON.stringify(saved));
-```
-
-Register `onPortalAndAppConfigSaved()` once to observe the asynchronous ArdFS result. For RAM-only metadata, use an application variable instead of a storage setter:
-
-```cpp
-// Application-owned RAM; lost on restart and not published automatically.
-static String lastRecord;
-lastRecord = "processed";
-Serial.println(lastRecord);
-```
+This control has no persistent setting value: actions and events are transient. Do not save its command as a setting or replay it after restart. Automatic ArdFS persistence applies to persistent setting controls through `setAppConfigValue()`, not to this action/event field. No separate storage key or manual ArdFS write is needed for using this control.
 
 [Back to control catalogue](https://github.com/rkubera/ArdPortal/wiki/Controls)
