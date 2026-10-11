@@ -79,4 +79,53 @@ the same base command topic. Endpoint action payloads invoke `onAppConfigCommand
 Report the resulting state/position separately, for example
 `{"state":"open","position":100}`.
 
+## Read and update values from C++
+
+These examples use the field ID from the JSON above and an existing `ArdPortal portal`. Run them after page registration has finished and `portal.portalAndAppConfigReady()` is true. Call `portal.loop()` frequently. Register callbacks once in `setup()`; do not repeat setters on every loop iteration.
+
+### Save the setting to ArdFS
+
+Set **`"persist": true`** on this field in its page JSON. It is optional for editable fields whose preset already persists settings, but required to override a RAM-only preset such as a sensor. The setter schedules an asynchronous AppConfig save through the portal's integrated ArdFS storage; no separate filesystem object is needed.
+
+```cpp
+// Use this path when the value is a setting that should survive restart.
+ArdJSON::JSONVar next = ArdJSON::JSON.parse(R"JSON({"state":"closed","position":0})JSON");
+if (!next.isValid() || !portal.setAppConfigValue("valve", next)) {
+  Serial.println("Setting rejected or storage temporarily unavailable");
+}
+// Optional: bypass debounce. Completion still requires later loop() calls.
+portal.flushPortalAndAppConfig();
+```
+
+`true` from the setter means acceptance, not a completed flash write. Configure this callback once to observe the result:
+
+```cpp
+portal.onPortalAndAppConfigSaved([](bool ok, const String& error) {
+  if (!ok) Serial.println(error);
+});
+```
+
+### Update only RAM
+
+```cpp
+// Use this alternative for live readings/status; never writes ArdFS.
+ArdJSON::JSONVar next = ArdJSON::JSON.parse(R"JSON({"state":"closed","position":0})JSON");
+if (!next.isValid() || !portal.setAppConfigStateValue("valve", next, false)) {
+  Serial.println("Runtime value rejected");
+}
+```
+
+The third argument `false` avoids queuing an immediate MQTT publication. Use `true` or omit it to queue changed state. RAM updates work regardless of `persist`. Alternatively, with **`"persist": false`**, `setAppConfigValue()` also follows the RAM-only path.
+
+### Read the current value
+
+```cpp
+const ArdJSON::JSONVar current = portal.getAppConfigValue("valve");
+if (!current.isUndefined() && current.isValid()) {
+  Serial.println(ArdJSON::JSON.stringify(current));
+}
+```
+
+The getter returns the effective field value: RAM override first, then saved AppConfig, then the definition default. A RAM-only update is lost on restart; the saved value/default becomes effective again. **Choose the persistent or RAM path for a given value.** A RAM override can mask a later persistent change for the same ID; there is no API to clear just that override. Prefer separate setting and telemetry IDs when both are needed.
+
 [Back to control catalogue](https://github.com/rkubera/ArdPortal/wiki/Controls)
