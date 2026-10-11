@@ -38,6 +38,130 @@ in RAM. For fixed schemas, prefer the direct `FPSTR(PROGMEM_ARRAY)` overload.
 
 
 
+### Complete example: registering two pages asynchronously
+
+This sketch adds **Controls** and **Settings**. Install the callback before
+starting the first registration. Start the second page only after the first
+page's completion callback reports success. Keep calling `portal.loop()` so
+registration, networking and configuration loading can advance.
+
+```cpp
+#include <ArdPortal.h>
+
+ArdPortal portal;
+
+static const char CONTROL_PAGE[] PROGMEM = R"JSON({
+  "id": "controls",
+  "name": "Controls",
+  "order": 10,
+  "fields": [
+    {
+      "id": "enabled",
+      "type": "switch",
+      "name": "Enabled",
+      "default": false
+    },
+    {
+      "id": "level",
+      "type": "slider",
+      "name": "Level",
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "default": 50
+    }
+  ]
+})JSON";
+
+static const char SETTINGS_PAGE[] PROGMEM = R"JSON({
+  "id": "settings",
+  "name": "Settings",
+  "order": 20,
+  "fields": [
+    {
+      "id": "label",
+      "type": "edit",
+      "name": "Label",
+      "default": "My device"
+    },
+    {
+      "id": "profile",
+      "type": "select",
+      "name": "Profile",
+      "default": "normal",
+      "options": [
+        {"value": "eco", "name": "Eco"},
+        {"value": "normal", "name": "Normal"}
+      ]
+    }
+  ]
+})JSON";
+
+unsigned registeredPages = 0;
+bool startupApplied = false;
+
+/**
+ * @brief Initialize the example hardware, callbacks and portal.
+ * @return No value.
+ */
+void setup() {
+  Serial.begin(115200);
+  portal.onAppConfigPageRegistrationFinished([](bool success) {
+    if (!success) {
+      const auto& error = portal.appConfigRegistrationError();
+      Serial.printf("Registration: %s field=%s reason=%s\n",
+                    error.stage, error.fieldId.c_str(), error.reason.c_str());
+      return;
+    }
+    ++registeredPages;
+    if (registeredPages == 1 && !portal.startAppConfigPageRegistration(FPSTR(SETTINGS_PAGE)))
+      Serial.println(portal.appConfigRegistrationError().reason);
+  });
+  portal.onAppConfigValueChanged([](const String& key,
+                                   const ArdJSON::JSONVar& value,
+                                   ArdPortal::ChangeSource) {
+    // Apply user changes to hardware without blocking.
+    Serial.print(key); Serial.print(" = ");
+    Serial.println(ArdJSON::JSON.stringify(value));
+  });
+  if (!portal.startAppConfigPageRegistration(FPSTR(CONTROL_PAGE)))
+    Serial.println(portal.appConfigRegistrationError().reason);
+  if (!portal.begin()) Serial.println("Could not start the portal.");
+}
+
+/**
+ * @brief Advance the component work; call repeatedly from the Arduino main loop.
+ * @return No value.
+ */
+void loop() {
+  portal.loop(); // One registration unit; UART/application work can run next.
+  if (!startupApplied && registeredPages == 2 && portal.portalAndAppConfigReady()) {
+    startupApplied = true;
+    // Config loading may finish before page registration. Wait for both.
+    Serial.println(portal.getAppConfigValue("enabled").asBool()
+                   ? "Enabled at startup" : "Disabled at startup");
+  }
+}
+```
+
+- `startAppConfigPageRegistration()` returning `true` means **accepted**, not
+  registered. The completion callback reports the final result.
+- Only one registration may be pending. The callback can safely start the next
+  page because the previous registration has already released its working buffers.
+- A rejected call returns `false` **without a completion callback**. An accepted
+  registration that fails later calls the callback with `false`. This example
+  reports either error and stops the sequence instead of using missing fields.
+- Small and large pages use the same API and both deliver their completion
+  callback from `portal.loop()`.
+- To apply saved settings at startup, wait for both page registrations **and**
+  `portal.portalAndAppConfigReady()`. Registration and loading saved values are
+  separate operations. The example applies startup state once.
+- Page IDs and field IDs must be unique. Keep the static `PROGMEM` definitions
+  alive for the entire portal lifetime.
+
+The same sketch is available as
+[File → Examples → ArdPortal → DynamicPages](https://github.com/rkubera/ArdPortal/blob/main/examples/DynamicPages/DynamicPages.ino).
+
 ### Dynamic JSON schema
 
 | Page property | Required / default | Meaning |
