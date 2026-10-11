@@ -43,13 +43,6 @@ ArdPortal owns separate components, each with its own implementation
 and state. Its existing public methods delegate to them, so sketches still call
 `portal.begin()` and `portal.loop()`.
 
-| Class | Files | Responsibility |
-| --- | --- | --- |
-| `ArdAppControls` | `ArdAppControls.h / ArdAppControlsImpl.h` | Local dynamic controls, validation, callbacks and optional MQTT command/state/event publication |
-| `ArdMqtt` | `ArdMqtt.h / ArdMqttImpl.h` | MQTT framing, TCP/TLS transport, keepalive, reconnect, subscriptions, message callback and connect-before-save trials |
-| `ArdHomeAssistant` | `ArdHomeAssistant.h / ArdHomeAssistantImpl.h` | Discovery, availability and dependency-based discovery removal/recreation |
-| `ArdOta` | `ArdOta.h / ArdOtaImpl.h` | Firmware upload validation, bounded receive/write steps, Update finalization, interruption cleanup and successful-update restart request |
-
 Access the owned instances with `portal.mqtt()`, `portal.homeAssistant()` and
 `portal.ota()`. For example, `portal.mqtt().connected()` reports the broker
 connection, and `portal.ota().active()`, `received()` and `expected()` report
@@ -62,12 +55,7 @@ These are integrated components with a reference to the owning portal, not
 standalone clients. The portal supplies configuration, storage, HTTP responses
 and application callbacks. Do not construct additional components for the same
 portal or call a second service loop. Portal/component objects cannot be copied
-or moved. Each component has one owner; there are no duplicate packet buffers or background tasks.
-
-Storage always uses the project’s `ArdFS` implementation, and JSON always uses
-`ArdJSON`. No backend selection is needed. `ArdJsonCodec` provides shared
-resource-limited `parse()` and `stringify()` operations. `ArdFSVolume.h` and
-`ArdFSVolume.cpp` reside directly in the library directory.
+or moved. Each component has one owner.
 
 ## Responsibilities
 

@@ -120,36 +120,14 @@ options.haMaxOperationsPerLoop = 1;
 portal.begin(options);
 ```
 
-HA advances through preparation, subscriptions/availability, dependencies, state
-and discovery in stages. The default is one work unit per `portal.loop()` call.
-A unit handles one dependency edge, one preparation pass, or at most one MQTT
-message. `haWorkBudgetMs` stops starting additional units once the elapsed budget
-is reached; `haMaxOperationsPerLoop` is the operation ceiling. Both must be
-nonzero. HTTP is serviced before HA, and the caller regains control between HA
-units for UART and application work. Long dependency chains, shared dependencies
-and cycles are processed across calls using a resumable traversal; no full graph
-walk runs in one HA unit.
+`haWorkBudgetMs` limits how long HA may start additional work during a `loop()` call; `haMaxOperationsPerLoop` limits the number of operations. Both must be nonzero. Keep the defaults unless measurements show that your application needs a different balance between HA updates, HTTP and UART responsiveness.
 
 The time budget is cooperative: parsing/normalizing one field, serializing a
 payload or a core transport call cannot be interrupted and may exceed it.
 Application callbacks and MQTT connection/TLS handshakes have their own timing;
 this budget is not a hard deadline for the entire portal loop.
 
-Registration appends only the new fields to pending state/dependency/discovery
-work. It preserves the discovery cursor, availability and subscriptions. Stable
-field indices allow HA-only entities and panel pages to be registered in any
-order. A broker reconnect or Home Assistant's `online` birth message still
-requests complete rediscovery; periodic refresh is disabled by default and can
-be explicitly enabled.
-
-Single-field lookups parse only the field's indexed JSON slice, including for
-PROGMEM-backed page sources. Registration, HTTP definition/state streaming and
-single-entity discovery operate on individual fields. Each page stores compact
-field metadata and a shared null-terminated ID pool rather than retaining one
-`String` object per field. The ID pool is built directly during registration,
-without a temporary ID array or final pool copy; spare capacity is bounded to
-31 bytes per page. Flash
-source arrays must remain immutable and alive for the portal lifetime.
+Adding a page does not restart discovery of already registered entities. Broker reconnects and Home Assistant's `online` birth message request rediscovery; periodic discovery is disabled by default. PROGMEM definitions must remain immutable and available for the portal lifetime.
 
 ## State, availability and actions
 

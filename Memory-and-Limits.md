@@ -5,7 +5,7 @@
 ## On this page
 
 - [Network memory reserves](#network-memory-reserves)
-- [ESP32 allocation-failure check](#esp32-allocation-failure-check)
+- [Handling memory errors](#handling-memory-errors)
 - [Independent limits](#independent-limits)
 
 ## Network memory reserves
@@ -58,42 +58,9 @@ UART commands `0` release memory, `1`–`4` target 32/24/16/8 KiB free memory an
 queues its sample page. Watch the actual reported pools, registration state and
 HTTP/MQTT behavior. Use a dedicated test board; press `0` after the experiment.
 
-## ESP32 allocation-failure check
+## Handling memory errors
 
-Library-owned JSON members, keys, registration objects and traversal arrays use
-`malloc` with matching `free`, bypassing global `nothrow new` implementations that
-can terminate on allocation refusal. SDK internals retain their own allocator
-behavior. Failed JSON operations must be checked with `isValid()` or their Boolean
-return value.
-
-`examples/ESP32AllocationFailure` forces one member allocation and one traversal
-array allocation to fail on the ESP32 Arduino task, verifies error returns and a
-subsequent successful JSON parse, then runs HTTP and a UART echo. Build with:
-
-```sh
-arduino-cli compile --fqbn esp32:esp32:esp32doit-devkit-v1 \
-  --build-property 'compiler.c.elf.extra_flags=-Wl,--wrap=malloc' \
-  examples/ESP32AllocationFailure
-```
-
-Use the FQBN and port for your test board. Uploading replaces its firmware. Open
-Serial at 115200 baud and verify `PASS: Member and array OOM; JSON recovered`,
-`PASS: runtime OOM; HTTP/UART continue` after five seconds, continuing loop
-reports, and echoed UART input. Connect to the portal/AP and
-request `http://<device-ip>:8080/` repeatedly: responses must remain `PASS` with
-increasing `loopTicks`; also verify the normal portal remains accessible.
-Compilation alone does not establish this hardware result.
-
-For host fault-injection builds, define `ARDPORTAL_TEST_ALLOCATE` globally to a
-function name with signature `void* name(size_t) noexcept`. That function must
-return malloc-compatible storage or nullptr; production builds omit the define.
-
-HA switch fields publish a state topic and default to the
-`mdi:toggle-switch` icon. ArdPortal does not add or override `optimistic`; HA
-uses its defaults unless the field specifies it. An explicit field/HA icon
-remains unchanged. Updated
-Discovery is published after device reconnect; existing dashboard customizations
-can independently override how a control is displayed.
+Check JSON values with `isValid()` and check Boolean returns from registration and update methods. A rejected operation must not be treated as a successful value change. Use the Console's Messages tab, registration error details and heap metrics to diagnose memory pressure; see [Troubleshooting](https://github.com/rkubera/ArdPortal/wiki/Troubleshooting).
 
 ## Independent limits
 

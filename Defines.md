@@ -7,8 +7,6 @@
 - [Optional modules](#optional-modules)
 - [Definition budget](#definition-budget)
 - [Network memory reserves](#network-memory-reserves)
-- [Test-only defines](#test-only-defines)
-- [Derived and internal macros](#derived-and-internal-macros)
 
 ## Optional modules
 
@@ -148,39 +146,6 @@ Values are bytes. Set them before the library include consistently in all
 translation units. See [Memory and limits](https://github.com/rkubera/ArdPortal/wiki/Memory-and-Limits) for measured
 behavior and why lowering these values can starve networking. Runtime timing
 settings belong in `ArdPortal::Options`, not in defines.
-
-## Test-only defines
-
-| Define | Use |
-| --- | --- |
-| `ARDPORTAL_TEST_ALLOCATE` | Globally select a `void* allocator(size_t) noexcept` for library-owned fault-injection allocation tests. Return malloc-compatible memory or nullptr. Omit in production. |
-| `ARDFS_HOST_TEST` | Select the simulated ArdFS volume in host tests; it is not a board storage backend option. |
-
-`ESP8266` and `ESP32` are provided by the selected Arduino core. Do not define
-both or use them to impersonate another target.
-
-## Derived and internal macros
-
-These are documented for source readers; do not override them in a sketch.
-
-| Macro | Purpose |
-| --- | --- |
-| `ARDPORTAL_SUPPORT_WEBSOCKET` | Derived from dynamic pages or Console |
-| `ARDPORTAL_CONTROL_SUPPORT_EXTENDED` | At least one descriptor-based field enabled |
-| `ARDPORTAL_CONTROL_SUPPORT_DIAL` | Climate, humidifier or water-heater dial code needed |
-| `ARDPORTAL_CONTROL_SUPPORT_SWITCH` | Standalone or composite toggle needed |
-| `ARDPORTAL_CONTROL_SUPPORT_SLIDER` | Standalone or composite slider needed |
-| `ARDPORTAL_CONTROL_SUPPORT_SELECT` | Standalone or composite selector needed |
-| `ARDPORTAL_CONTROL_SUPPORT_ACTIONS` | At least one action-capable field enabled |
-| `ARDPORTAL_CONTROL_SUPPORT_GROUPED_ACTIONS` | Grouped action buttons needed |
-| `ARDPORTAL_CONTROL_SUPPORT_EVENTS` | Event/device-trigger/tag support needed |
-| `ARDPORTAL_CONTROL_SUPPORT_EMISSIONS` | Actions or events can emit messages |
-| `ARDPORTAL_CONTROL_PROFILE_FULL`, `ARDPORTAL_CONTROL_PROFILE_BASIC` | Derived asset-compression profiles; not project feature presets |
-| `ARDPORTAL_FEATURE_MASK` | Detect mismatched feature settings between translation units |
-| `ARDPORTAL_DEFINE_HA_DATA` | Entry header owns the compiled HA descriptor data |
-| `ARDUI_DEFINE_STORAGE_MESSAGES` | ArdFS translation unit owns storage-message definitions |
-| `ARDPORTAL_TCP_PRIORITY_AVAILABLE` | Detected core support for ESP8266 TCP priority |
-| `ARDPORTAL_NO_THROW_ALLOCATION` | Internal malloc/free class allocation helpers |
 
 There are no supported sketch defines for raising the fixed page count,
 registered-field count, persistent AppConfig size, JSON hard depth or MQTT packet

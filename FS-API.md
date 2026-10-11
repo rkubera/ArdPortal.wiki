@@ -108,23 +108,7 @@ backend. The format is a flat document store;
 paths identify documents and do not create directories. It supports up to 32
 physical files (journal records count separately), on a region of at least 64 KiB.
 
-The region is split into two equal banks rounded down to 4096-byte sectors.
-A bank header contains a magic value, format version, generation, bank size,
-CRC32 and a commit marker. File records contain a path, byte length, extent size,
-CRC32 and a final commit marker. Fields use explicit little-endian encoding.
-Records occupy whole sectors; commits append to free space. Existing records
-remain valid until their replacements are committed. CRC32 is an integrity check,
-not cryptographic authentication.
-
-When a bank fills, the latest documents and the replacement are copied into the
-other bank. Its header is committed last. After an interrupted compaction, the
-previous committed bank remains available. Record readback verifies bytes before
-committing. Mount scans records and selects the latest committed bank. Storage
-capacity must fit all live documents in one bank. Identical JSON writes are
-skipped; erased append extents are reused without redundant erase operations.
-Alternating banks spread writes across the reserved region, but do not guarantee
-uniform wear of every sector. Formatting and compaction involve synchronous
-flash calls; the physical device still needs power-loss testing.
+ArdFS reserves two storage banks for recovery. All live documents must fit in one bank, so the entire partition size is not available as application payload. Identical saves are skipped. Checksums detect corrupt data but do not authenticate or encrypt it. Keep calling `loop()` to advance pending storage requests; physical flash operations can still block temporarily.
 
 ESP8266 uses the selected core flash layout. ESP32 selects the data partition
 named `ardfs`, then `littlefs`, then the standard `spiffs` partition. Partition

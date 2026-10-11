@@ -99,13 +99,6 @@ flash. HTTP requests carry `X-ArdUI-Language`; future native messages use the
 language of the most recent portal request. Application-defined text and generic
 JSON parser error codes are outside this translation catalog.
 
-Native catalog keys use canonical numeric IDs `s_1` through `s_65535`.
-The generator emits `ArdUILanguage::Key` enum values and a numeric lookup table;
-native code uses `ArdUILanguage::text(ArdUILanguage::Key::s_131)` or
-`storageText(...)`. The string and flash-string overloads remain available and
-return unknown keys unchanged. This avoids retaining repeated key strings in
-firmware while keeping translations and catalog editing unchanged.
-
 To add another language:
 
 1. Copy `en.json` to a file named after the language code, for example `de.json`.

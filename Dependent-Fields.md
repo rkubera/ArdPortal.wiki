@@ -182,15 +182,6 @@ all hidden descendants. Showing it again restores the eligible entities and
 publishes their current values. With HA disabled, portal visibility and command
 checks still work.
 
-Registration builds a sparse reverse index from each condition controller to its
-dependent fields (including inherited page rules). Value changes invalidate only
-direct and transitive dependents. Telemetry that is not used in a condition still
-updates the portal but does not restart an HA dependency traversal. Explicitly
-queuing MQTT publication without changing a value also leaves traversal alone.
-Discovery uses scalar definitions directly and only copies extended definitions
-that require normalization. Allocation/serialization failures keep pending work
-and retry after one second; they do not remove entities as if a rule were false.
-
 The portal hides the field when the rule fails. Changes from the program, MQTT
 and portal refresh visibility through WebSocket revision notifications. Commands
 to hidden fields are rejected by the device, including MQTT commands;
@@ -202,9 +193,6 @@ discovery follow the same rules. This removes/recreates entities rather than
 configuring dashboard visibility: manually configured cards can show a
 missing-entity warning.
 
-Dependency evaluation and MQTT changes run incrementally in `loop()`, one field
-or publication per pass, with yield between publications. Definitions remain in
-their registered source; compact masks track pending transitions.
 The main sketch includes a Dependencies page with a switch controlling visibility
 of a level slider and a note input. A minimal standalone version is available in
 `examples/DynamicPagesWithDependencies/DynamicPagesWithDependencies.ino`.

@@ -98,10 +98,9 @@ not supported; ESP32 rejects gzip. The raw image must match the board/layout and
 application area; the compressed upload must fit staging space. URL updates are
 browser downloads and need CORS/reachability. See [Console and OTA](https://github.com/rkubera/ArdPortal/wiki/Console-and-OTA).
 
-## Documentation and maintenance
+## Reporting a problem
 
-Edit the library source inputs, regenerate assets when needed, and verify the
-actual installed-library path shown by Arduino. Wiki screenshots illustrate the
+Verify the actual installed-library path shown by Arduino. Wiki screenshots illustrate the
 DHT example and can differ from the current feature/profile selection. Report
 reproducible library issues with version/core/board, heap metrics, feature flags
 and the relevant JSON definition, without credentials.

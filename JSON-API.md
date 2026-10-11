@@ -132,7 +132,6 @@ not a recursive merge of nested objects.
 | `applyObjectPatch(JSONVar&& patch, bool eraseUndefined=true)` | Validates object base/patch and moves member ownership without deep copies. Replaces existing members, adds new ones, and by default removes keys marked Undefined. `eraseUndefined=false` retains Undefined values rather than deleting keys; such an object is not an ordinary valid JSON document. Returns false for invalid inputs/self-patching/element limit; patch is consumed on success. |
 | `JSON.measureObjectPatch(base, patch, error, limits)` | Counts compact bytes of the overlaid object without changing either input; zero on failure. Undefined patch members omit keys. |
 | `JSON.stringifyObjectPatchSlice(base, patch, offset, maximum, error, limits)` | Serializes the requested compact byte slice of the overlaid object without cloning it. Empty can mean failure or end of output; inspect error/measure. |
-| `JSONVar::memberAllocationBytes()` | Conservative per-member allocator footprint for internal memory estimates; not the full memory cost of a value. |
 
 ```cpp
 using ArdJSON::JSONVar;
