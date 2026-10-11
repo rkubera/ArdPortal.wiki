@@ -173,6 +173,7 @@ only during the callback; copy values you need afterward. Keep callbacks short.
 | `setPortalConfig(config)` | Persistent portal configuration transaction; returns acceptance. |
 | `setPortalConfigDeviceDescription(value)` / `setPortalConfigDeviceManufacturer(value)` | Merge and schedule one metadata change into the pending PortalConfig. |
 | `onPortalConfigChanged(callback)` | `void(const PortalConfig&, ChangeSource)` after a changed PortalConfig is applied. |
+| `onBeforeFactoryReset(callback)` | `void()` once after confirming an eligible factory-reset request, before replacing configuration. Runs even when settings are already default; restart and formatting skip it. |
 | `onBeforeRestart(callback)` | `void(RestartReason)` once immediately before an ArdPortal restart; factory reset and storage formatting skip it. |
 | `onPortalAndAppConfigSaved(callback)` | `void(bool ok, const String& error)` after storage completion or an identical-save skip. A successful network change can still await application. |
 | `getAppConfigValue(key)` | Copy of live RAM state first, then persisted application value, then registered default; missing unregistered key is Undefined. |
@@ -441,6 +442,27 @@ source buffer on acceptance. The `const String&` overload copies it. The
 `const __FlashStringHelper*` overload borrows an immutable flash source for the
 portal lifetime. All page sizes report completion through the same callback.
 
+## Before factory reset
+
+Register this callback before a reset can be requested:
+
+```cpp
+portal.onBeforeFactoryReset([]() {
+  // Reset application-owned hardware state or mark external data for cleanup.
+  // Keep this synchronous handler short; do not wait for portal.loop() here.
+});
+```
+
+The handler completes before ArdPortal schedules default PortalConfig and an
+empty AppConfig for storage. It runs once per eligible, confirmed factory-reset
+request, even if the values are already default. Rejected requests (missing
+confirmation, initialization or another operation in progress) do not invoke it.
+It reports reset intent, not successful persistence: a later storage error can
+still prevent the reset. Existing configuration-change callbacks keep their
+change-only behavior. Ordinary/OTA restarts and storage formatting do not invoke
+this handler, and factory reset still skips `onBeforeRestart`.
+Use `portal.onBeforeFactoryReset(nullptr)` to remove the handler.
+
 ## Callback distinction
 
 - `onPortalConfigChanged`: changed network/device settings have been applied.
@@ -454,6 +476,8 @@ portal lifetime. All page sizes report completion through the same callback.
   separately with a state setter.
 - `onAppConfigPageRegistrationFinished`: an accepted registration finished once;
   immediately rejected jobs do not invoke it.
+- `onBeforeFactoryReset`: a confirmed reset is about to replace configuration,
+  independently of whether current values differ from defaults.
 - `onBeforeRestart`: runs once for manual/OTA restart after prior saves finish;
   factory reset and formatting skip it. A save failure does not cancel restart.
 

@@ -102,20 +102,7 @@ merges supported properties into the existing state. The preset does not provide
 color-temperature or effect controls; these require matching custom discovery,
 controls and application behavior.
 
-### Optional light color label — next source update
-
-The working-tree update following 0.7.7 hides the label before the light color
-swatch by default. `colorLabel` optionally restores a dedicated label and
-`colorLabels` supplies translations. These additions are not in the 0.7.7 release
-archive; use the next library source update that includes them.
-
-```json
-{"id":"backlight","type":"light","name":"Backlight","colorLabel":"Color","colorLabels":{"en":"Color","pl":"Kolor"}}
-```
-
-These properties affect only the portal, not the HA entity name.
-
-
+Available since ArdPortal 0.7.8.
 
 ## Read and update values from C++
 
