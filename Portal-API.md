@@ -303,7 +303,7 @@ budgets cover both registries together. `ARDPORTAL_ENABLE_HA` and
 ```cpp
 const char TEMPERATURE_ENTITY[] PROGMEM = R"JSON({
   "id":"air_temperature", "name":"Air temperature", "type":"text",
-  "default":0, "unit_of_measurement":"°C", "device_class":"temperature",
+  "default":0, "class":"temperature",
   "state_class":"measurement"
 })JSON";
 
@@ -608,6 +608,8 @@ void setup() {
   portal.begin();
 }
 ```
+
+The Device information view and `GET /api/info` expose this value as `firmwareVersion`, including when HA and Zigbee are disabled.
 
 - `bool setFirmwareVersion(const char* version)` copies a nonempty version of up to 16 UTF-8 bytes. It returns `false` for null/empty/oversized input or after startup, preserving the previous version.
 - `const char* getFirmwareVersion() const` returns the current version; the returned text belongs to the portal.
